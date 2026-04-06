@@ -1,5 +1,5 @@
-from pydantic import BaseModel, EmailStr, Field
-from typing import Optional, List
+from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator
+from typing import Optional, List, Union, Any
 from datetime import datetime
 from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -118,6 +118,7 @@ class CountrySchema(MasterBase):
     country_name: str
     created_on: datetime
     updated_on: datetime
+    model_config = ConfigDict(from_attributes=True)
 
 class StateSchema(MasterBase):
     id: int = Field(validation_alias="id_state")
@@ -125,6 +126,7 @@ class StateSchema(MasterBase):
     id_country: Optional[int] = None
     created_on: datetime
     updated_on: datetime
+    model_config = ConfigDict(from_attributes=True)
 
 class CitySchema(MasterBase):
     id: int = Field(validation_alias="id_city")
@@ -154,18 +156,15 @@ class OfficeBase(BaseORM):
     id_city: Optional[int] = None
     id_state: Optional[int] = None
     id_country: Optional[int] = None
-    timezone_id: Optional[int] = None
     id_office_type: Optional[int] = None
     # Names (from frontend)
     city: Optional[str] = None
     state: Optional[str] = None
     country: Optional[str] = None
-    timezone_name: Optional[str] = None
     office_type: Optional[str] = None
     # Other fields
     address: Optional[str] = None
     pincode: Optional[str] = None
-    working_time: Optional[str] = None
     status_flag: Optional[int] = 1
 
 class OfficeSchema(OfficeBase):
@@ -173,7 +172,6 @@ class OfficeSchema(OfficeBase):
     city_name: Optional[str] = None
     state_name: Optional[str] = None
     country_name: Optional[str] = None
-    timezone_name: Optional[str] = None
     created_on: datetime
     updated_on: datetime
 
@@ -184,14 +182,17 @@ class ContactBase(BaseORM):
     id_salutation: Optional[int] = None
     id_designation: Optional[int] = None
     id_department: Optional[int] = None
-    first_name: str
+    first_name: Optional[str] = "Unknown"
     last_name: Optional[str] = None
     office_email: Optional[str] = None
     personal_email: Optional[str] = None
     phone_number: Optional[str] = None
     mobile_number_1: Optional[str] = None
-    mobile_number_2: Optional[str] = None
     description: Optional[str] = None
+    # Names (from frontend for auto-mapping)
+    salutation_name: Optional[str] = None
+    designation_name: Optional[str] = None
+    department_name: Optional[str] = None
     status_flag: Optional[int] = 1
 
 class ContactSchema(ContactBase):
@@ -199,6 +200,37 @@ class ContactSchema(ContactBase):
     salutation_name: Optional[str] = None
     designation_name: Optional[str] = None
     department_name: Optional[str] = None
+    created_on: datetime
+    updated_on: datetime
+class OfficeBase(BaseORM):
+    office_name: str
+    # IDs for incoming data (POST/PUT)
+    idcompany: Optional[int] = None
+    idpartner: Optional[int] = None
+    id_city: Optional[int] = None
+    id_state: Optional[int] = None
+    id_country: Optional[int] = None
+    id_office_type: Optional[int] = None
+    
+    # Other fields
+    address: Optional[str] = None
+    pincode: Optional[str] = None
+    status_flag: Optional[int] = 1
+
+class OfficeSchema(OfficeBase):
+    id: int = Field(validation_alias="idoffice")
+    
+    # CHANGE THESE: Use the actual Schema classes instead of Optional[str]
+    # This allows Pydantic to "reach into" the DB object and find 'city_name', etc.
+    city: Optional[CitySchema] = None
+    state: Optional[StateSchema] = None
+    country: Optional[CountrySchema] = None
+    
+    # You can keep these if you are manually mapping them in your route
+    city_name: Optional[str] = None
+    state_name: Optional[str] = None
+    country_name: Optional[str] = None
+    
     created_on: datetime
     updated_on: datetime
 
@@ -209,11 +241,12 @@ class CompanyBase(BaseORM):
     currency_id: Optional[int] = None
     company_type: Optional[str] = None
     id_company_type: Optional[int] = None
-    pan: Optional[str] = None
-    gst: Optional[str] = None
-    website_url: Optional[str] = None
-    linkedin_url: Optional[str] = None
-    description: Optional[str] = None
+    # Names (from frontend)
+    industry_name: Optional[str] = None
+    currency_code: Optional[str] = None
+    # Nested data for combined save
+    offices: List[OfficeBase] = []
+    contacts: List[ContactBase] = []
     status_flag: Optional[int] = 1
 
 class CompanySchema(CompanyBase):
@@ -245,7 +278,22 @@ class PartnerBase(BaseORM):
     c2h_percentage: Optional[Decimal] = None
     c2c_applicable: Optional[int] = None
     top_skills: Optional[str] = None
+    # Nested data for combined save
+    offices: List[OfficeBase] = []
+    contacts: List[ContactBase] = []
     status_flag: Optional[int] = 1
+
+    @field_validator(
+        "partner_revenue", "employee_count", "recruiter_count", 
+        "turnover_last_3yrs", "current_turnover", "turnover_amount", 
+        "annual_revenue", "c2h_percentage", "c2c_applicable", 
+        mode="before"
+    )
+    @classmethod
+    def empty_string_to_none(cls, v: Any) -> Any:
+        if v == "" or v is None:
+            return None
+        return v
 
 class PartnerSchema(PartnerBase):
     id: int = Field(validation_alias="idpartner")
@@ -500,44 +548,342 @@ def get_cities(state_id: Optional[int] = Query(None, alias="stateId"), db: Sessi
 def get_companies(db: Session = Depends(get_db)):
     data = db.query(Company).filter(Company.status_flag == 1).all()
     return {"companies": data}
-
 @router.post("/companies", response_model=CompanySchema)
 def create_company(data: CompanyBase, db: Session = Depends(get_db)):
-    company_data = data.model_dump()
-    
-    # Auto-map idm_company based on company_name
-    if not company_data.get('idm_company'):
-        master = db.query(MCompany).filter(MCompany.company_name == data.company_name).first()
-        if master:
-            company_data['idm_company'] = master.id_mcompany
-            
-    # Auto-map id_company_type based on company_type name
-    if not company_data.get('id_company_type') and company_data.get('company_type'):
-        ctype = db.query(MCompanyType).filter(MCompanyType.company_type_name == data.company_type).first()
-        if ctype:
-            company_data['id_company_type'] = ctype.id_company_type
-            
-    # Auto-map industry_id based on industry_name
-    if not company_data.get('industry_id') and company_data.get('industry_name'):
-        ind = db.query(MIndustry).filter(MIndustry.industry_name == data.industry_name).first()
-        if ind:
-            company_data['industry_id'] = ind.id_industry
-            
-    # Auto-map currency_id based on currency_code
-    if not company_data.get('currency_id') and company_data.get('currency_code'):
-        curr = db.query(MCurrency).filter(MCurrency.currency_code == data.currency_code).first()
-        if curr:
-            company_data['currency_id'] = curr.id_currency
+    company_dict = data.model_dump()
+    offices_data = company_dict.pop("offices", [])
+    contacts_data = company_dict.pop("contacts", [])
 
-    # Check for idm_company which is non-nullable (or update model to nullable)
-    if not company_data.get('idm_company'):
+    # ===============================
+    # 1. AUTO MAP COMPANY MASTER DATA
+    # ===============================
+    if not company_dict.get('idm_company') and company_dict.get('company_name'):
+        master = db.query(MCompany).filter(
+            MCompany.company_name == company_dict['company_name']
+        ).first()
+        if master:
+            company_dict['idm_company'] = master.id_mcompany
+
+    if not company_dict.get('id_company_type') and company_dict.get('company_type'):
+        ctype = db.query(MCompanyType).filter(
+            MCompanyType.company_type_name == company_dict['company_type']
+        ).first()
+        if ctype:
+            company_dict['id_company_type'] = ctype.id_company_type
+
+    if not company_dict.get('industry_id') and company_dict.get('industry_name'):
+        ind = db.query(MIndustry).filter(
+            MIndustry.industry_name == company_dict['industry_name']
+        ).first()
+        if ind:
+            company_dict['industry_id'] = ind.id_industry
+
+    if not company_dict.get('currency_id') and company_dict.get('currency_code'):
+        curr = db.query(MCurrency).filter(
+            MCurrency.currency_code == company_dict['currency_code']
+        ).first()
+        if curr:
+            company_dict['currency_id'] = curr.id_currency
+
+    if not company_dict.get('idm_company'):
         raise HTTPException(status_code=400, detail="Master Company selection is required.")
 
-    new_obj = Company(**company_data)
-    db.add(new_obj)
+    # ===============================
+    # 2. SAVE COMPANY
+    # ===============================
+    new_company = Company(**company_dict)
+    db.add(new_company)
     db.commit()
-    db.refresh(new_obj)
-    return new_obj
+    db.refresh(new_company)
+
+    # ===============================
+    # 3. SAVE OFFICES (CLEAN + SAFE)
+    # ===============================
+    saved_offices = []
+
+    for o_data in offices_data:
+        o_data['idcompany'] = new_company.idcompany
+
+        # ---- ID MAPPING ----
+        if not o_data.get('id_office_type') and o_data.get('office_type'):
+            otype = db.query(MOfficeType).filter(
+                MOfficeType.office_type_name == o_data['office_type']
+            ).first()
+            if otype:
+                o_data['id_office_type'] = otype.id_office_type
+
+        # 🚨 FINAL CHECK (IMPORTANT)
+        if not o_data.get('id_office_type'):
+            raise HTTPException(
+                status_code=400,
+                detail="Office Type is required (id_office_type missing)"
+            )
+
+        if not o_data.get('id_country') and o_data.get('country'):
+            country = db.query(MCountry).filter(
+                MCountry.country_name == o_data['country']
+            ).first()
+            if country:
+                o_data['id_country'] = country.id_country
+
+        if not o_data.get('id_state') and o_data.get('state'):
+            state = db.query(MState).filter(
+                MState.state_name == o_data['state']
+            ).first()
+            if state:
+                o_data['id_state'] = state.id_state
+
+        if not o_data.get('id_city') and o_data.get('city'):
+            city = db.query(MCity).filter(
+                MCity.city_name == o_data['city']
+            ).first()
+            if city:
+                o_data['id_city'] = city.id_city
+
+        # ---- CLEAN DATA (ONLY REQUIRED FIELDS) ----
+        clean_office = {
+            "idcompany": new_company.idcompany,
+            "office_name": o_data.get("office_name"),
+            "id_city": o_data.get("id_city"),
+            "id_state": o_data.get("id_state"),
+            "id_country": o_data.get("id_country"),
+            "id_office_type": o_data.get("id_office_type"),
+            "address": o_data.get("address"),
+            "pincode": o_data.get("pincode"),
+            "status_flag": 1
+        }
+
+        new_office = Office(**clean_office)
+        db.add(new_office)
+        db.flush()  # get idoffice
+        saved_offices.append(new_office)
+
+    db.commit()
+
+    # ===============================
+    # 4. SAVE CONTACTS (CLEAN + SAFE)
+    # ===============================
+    for c_data in contacts_data:
+        c_data['idcompany'] = new_company.idcompany
+
+        # Assign office
+        if saved_offices:
+            c_data['idoffice'] = saved_offices[0].idoffice
+
+        # ---- MAP MASTER DATA ----
+        if not c_data.get('id_designation') and c_data.get('designation_name'):
+            d = db.query(MDesignation).filter(
+                MDesignation.designation_name == c_data['designation_name']
+            ).first()
+            if d:
+                c_data['id_designation'] = d.id_designation
+
+        if not c_data.get('id_department') and c_data.get('department_name'):
+            dep = db.query(MDepartment).filter(
+                MDepartment.department_name == c_data['department_name']
+            ).first()
+            if dep:
+                c_data['id_department'] = dep.id_department
+
+        if not c_data.get('id_salutation') and c_data.get('salutation_name'):
+            sal = db.query(MSalutation).filter(
+                MSalutation.salutation_name == c_data['salutation_name']
+            ).first()
+            if sal:
+                c_data['id_salutation'] = sal.id_salutation
+        if not c_data.get("timezone_id") and c_data.get("timezone_name"):
+            tz = db.query(MTimezone).filter(
+                MTimezone.timezone_name == c_data["timezone_name"]
+            ).first()
+            if tz:
+                c_data["timezone_id"] = tz.id_timezone
+
+        # ---- CLEAN CONTACT DATA ----
+        # clean_contact = {
+        #     "idcompany": new_company.idcompany,
+        #     "idoffice": c_data.get("idoffice"),
+        #     "first_name": c_data.get("first_name"),
+        #     "last_name": c_data.get("last_name"),
+        #     "office_email": c_data.get("office_email"),
+        #     "personal_email": c_data.get("personal_email"),
+        #     "std_code": c_data.get("std_code"),
+        #     "phone_number": c_data.get("phone_number"),
+        #     "mobile_number_1": c_data.get("mobile_number_1"),
+        #     "id_designation": c_data.get("id_designation"),
+        #     "id_department": c_data.get("id_department"),
+        #     "id_salutation": c_data.get("id_salutation"),
+        #     "working_time": c_data.get("working_time"),
+        #     "timezone": c_data.get("timezone"),
+        #     "description": c_data.get("description"),
+        #     "status_flag": 1
+        # }
+        clean_contact = {
+            "idcompany": new_company.idcompany,
+            "idoffice": c_data.get("idoffice"),
+
+            "first_name": c_data.get("first_name"),
+            "last_name": c_data.get("last_name"),
+
+            "office_email": c_data.get("office_email"),
+            "personal_email": c_data.get("personal_email"),
+
+            "std_code": c_data.get("std_code"),
+            "phone_number": c_data.get("phone_number"),
+            "mobile_number_1": c_data.get("mobile_number_1"),
+
+            "id_designation": c_data.get("id_designation"),
+            "id_department": c_data.get("id_department"),
+            "id_salutation": c_data.get("id_salutation"),
+
+            # ✅ ADD HERE
+            "timezone_id": c_data.get("timezone_id"),
+            "working_time": c_data.get("working_time"),
+
+            "description": c_data.get("description"),
+            "status_flag": 1
+        }
+
+        new_contact = Contact(**clean_contact)
+        db.add(new_contact)
+
+    db.commit()
+
+    db.refresh(new_company)
+      # ===============================
+    # 5. FIX RESPONSE (IMPORTANT)
+    # # ===============================
+    for office in new_company.offices:
+        office.city_name = office.city.city_name if office.city else None
+        office.state_name = office.state.state_name if office.state else None
+        office.country_name = office.country.country_name if office.country else None
+
+    return new_company
+# @router.post("/companies", response_model=CompanySchema)
+# def create_company(data: CompanyBase, db: Session = Depends(get_db)):
+#     company_dict = data.model_dump()
+#     offices_data = company_dict.pop("offices", [])
+#     contacts_data = company_dict.pop("contacts", [])
+    
+#     # --- Auto-map Company IDs ---
+#     if not company_dict.get('idm_company') and company_dict.get('company_name'):
+#         master = db.query(MCompany).filter(MCompany.company_name == company_dict['company_name']).first()
+#         if master:
+#             company_dict['idm_company'] = master.id_mcompany
+            
+#     if not company_dict.get('id_company_type') and company_dict.get('company_type'):
+#         ctype = db.query(MCompanyType).filter(MCompanyType.company_type_name == company_dict['company_type']).first()
+#         if ctype:
+#             company_dict['id_company_type'] = ctype.id_company_type
+            
+#     if not company_dict.get('industry_id') and company_dict.get('industry_name'):
+#         ind = db.query(MIndustry).filter(MIndustry.industry_name == company_dict['industry_name']).first()
+#         if ind:
+#             company_dict['industry_id'] = ind.id_industry
+            
+#     if not company_dict.get('currency_id') and company_dict.get('currency_code'):
+#         curr = db.query(MCurrency).filter(MCurrency.currency_code == company_dict['currency_code']).first()
+#         if curr:
+#             company_dict['currency_id'] = curr.id_currency
+
+#     if not company_dict.get('idm_company'):
+#         raise HTTPException(status_code=400, detail="Master Company selection is required.")
+
+#     # 1. Save Company
+#     new_company = Company(**company_dict)
+#     db.add(new_company)
+#     db.commit()
+#     db.refresh(new_company)
+
+#     # 2. Save Offices
+#     for o_data in offices_data:
+#         o_data['idcompany'] = new_company.idcompany
+#         # Reuse mapping logic here or call a helper
+#         if not o_data.get('id_office_type') and o_data.get('office_type'):
+#             otype = db.query(MOfficeType).filter(MOfficeType.office_type_name == o_data['office_type']).first()
+#             if otype: o_data['id_office_type'] = otype.id_office_type
+#     # 2. Save Offices
+# saved_offices = []
+
+# for o_data in offices_data:
+#     o_data['idcompany'] = new_company.idcompany
+
+#     # ===============================
+#     # ✅ ADD THIS BLOCK (ID MAPPING)
+#     # ===============================
+
+#     # Office Type Mapping
+#     if not o_data.get('id_office_type') and o_data.get('office_type'):
+#         otype = db.query(MOfficeType).filter(
+#             MOfficeType.office_type_name == o_data['office_type']
+#         ).first()
+#         if otype:
+#             o_data['id_office_type'] = otype.id_office_type
+
+#     # Country Mapping
+#     if not o_data.get('id_country') and o_data.get('country'):
+#         country = db.query(MCountry).filter(
+#             MCountry.country_name == o_data['country']
+#         ).first()
+#         if country:
+#             o_data['id_country'] = country.id_country
+
+#     # State Mapping
+#     if not o_data.get('id_state') and o_data.get('state'):
+#         state = db.query(MState).filter(
+#             MState.state_name == o_data['state']
+#         ).first()
+#         if state:
+#             o_data['id_state'] = state.id_state
+
+#     # City Mapping
+#     if not o_data.get('id_city') and o_data.get('city'):
+#         city = db.query(MCity).filter(
+#             MCity.city_name == o_data['city']
+#         ).first()
+#         if city:
+#             o_data['id_city'] = city.id_city
+
+#     # ===============================
+#     # ❌ REMOVE STRING FIELDS (VERY IMPORTANT)
+#     # ===============================
+#     o_data.pop("office_type", None)
+#     o_data.pop("country", None)
+#     o_data.pop("state", None)
+#     o_data.pop("city", None)
+
+#     # ===============================
+#     # ✅ CREATE OFFICE
+#     # ===============================
+#     new_office = Office(**o_data)
+#     db.add(new_office)
+#     db.flush()  # ✅ get idoffice
+
+#     saved_offices.append(new_office)
+
+#     db.commit()
+#     # 3. Save Contacts
+#     for idx, c_data in enumerate(contacts_data):
+#         c_data['idcompany'] = new_company.idcompany
+#         # Assign office automatically
+#         if saved_offices:
+#             c_data['idoffice'] = saved_offices[0].idoffice
+#         c_data.pop("city", None)
+#         c_data.pop("state", None)
+#         c_data.pop("country", None)
+#         new_contact = Contact(**c_data)
+#         db.add(new_contact)
+#         db.commit()           
+#         # Mapping city/state/country...
+#         if not o_data.get('id_country') and o_data.get('country'):
+#             c = db.query(MCountry).filter(MCountry.country_name == o_data['country']).first()
+#             if c: o_data['id_country'] = c.id_country
+
+#         new_office = Office(**o_data)
+#         db.add(new_office)
+    
+#     db.commit()
+#     db.refresh(new_company)
+# return new_company
 
 @router.get("/companies/{id}", response_model=CompanySchema)
 def get_company(id: int, db: Session = Depends(get_db)):
@@ -549,7 +895,29 @@ def update_company(id: int, data: CompanyBase, db: Session = Depends(get_db)):
 
 @router.delete("/companies/{id}")
 def delete_company(id: int, db: Session = Depends(get_db)):
-    return delete_one(Company, 'idcompany', id, db)
+    # 1. Archive the company
+    response = delete_one(Company, 'idcompany', id, db)
+    
+    # 2. Archive all related offices
+    db.query(Office).filter(Office.idcompany == id).update({"status_flag": 0}, synchronize_session=False)
+    
+    # 3. Archive all related contacts
+    db.query(Contact).filter(Contact.idcompany == id).update({"status_flag": 0}, synchronize_session=False)
+    
+    db.commit()
+    return response
+
+@router.get("/customers/{id}", response_model=CompanySchema)
+def get_customer(id: int, db: Session = Depends(get_db)):
+    return get_company(id, db)
+
+@router.put("/customers/{id}", response_model=CompanySchema)
+def update_customer(id: int, data: CompanyBase, db: Session = Depends(get_db)):
+    return update_company(id, data, db)
+
+@router.delete("/customers/{id}")
+def delete_customer(id: int, db: Session = Depends(get_db)):
+    return delete_company(id, db)
 
 # Alias for Frontend (Customers)
 @router.get("/customers")
@@ -573,7 +941,94 @@ def get_partners(db: Session = Depends(get_db)):
 
 @router.post("/partners", response_model=PartnerSchema)
 def create_partner(data: PartnerBase, db: Session = Depends(get_db)):
-    return create_one(Partner, data, db)
+    partner_dict = data.model_dump()
+    offices_data = partner_dict.pop("offices", [])
+    contacts_data = partner_dict.pop("contacts", [])
+
+    # --- Auto-map Partner Master Data ---
+    if not partner_dict.get('id_mpartner') and partner_dict.get('partner_name'):
+        master = db.query(MPartner).filter(MPartner.partner_name == partner_dict['partner_name']).first()
+        if master:
+            partner_dict['id_mpartner'] = master.id_mpartner
+            
+    if not partner_dict.get('industry_id') and partner_dict.get('industry_name'):
+        ind = db.query(MIndustry).filter(MIndustry.industry_name == partner_dict['industry_name']).first()
+        if ind:
+            partner_dict['industry_id'] = ind.id_industry
+            
+    if not partner_dict.get('currency_id') and partner_dict.get('currency_code'):
+        curr = db.query(MCurrency).filter(MCurrency.currency_code == partner_dict['currency_code']).first()
+        if curr:
+            partner_dict['currency_id'] = curr.id_currency
+
+    # 1. Save Partner
+    new_partner = Partner(**partner_dict)
+    db.add(new_partner)
+    db.commit()
+    db.refresh(new_partner)
+
+    # 2. Save Offices
+    saved_offices = []
+    for o_data in offices_data:
+        o_data['idpartner'] = new_partner.idpartner
+        
+        # Map Office Type
+        if not o_data.get('id_office_type') and o_data.get('office_type'):
+            otype = db.query(MOfficeType).filter(MOfficeType.office_type_name == o_data['office_type']).first()
+            if otype: o_data['id_office_type'] = otype.id_office_type
+            
+        # Map Locations
+        if not o_data.get('id_country') and o_data.get('country'):
+            c = db.query(MCountry).filter(MCountry.country_name == o_data['country']).first()
+            if c: o_data['id_country'] = c.id_country
+        if not o_data.get('id_state') and o_data.get('state'):
+            s = db.query(MState).filter(MState.state_name == o_data['state']).first()
+            if s: o_data['id_state'] = s.id_state
+        if not o_data.get('id_city') and o_data.get('city'):
+            ci = db.query(MCity).filter(MCity.city_name == o_data['city']).first()
+            if ci: o_data['id_city'] = ci.id_city
+
+        # Clean string fields
+        o_data.pop("office_type", None)
+        o_data.pop("city", None)
+        o_data.pop("state", None)
+        o_data.pop("country", None)
+
+        new_office = Office(**o_data)
+        db.add(new_office)
+        db.flush()
+        saved_offices.append(new_office)
+
+    db.commit()
+
+    # 3. Save Contacts
+    for c_data in contacts_data:
+        c_data['idpartner'] = new_partner.idpartner
+        if saved_offices:
+            c_data['idoffice'] = saved_offices[0].idoffice
+
+        # Map Master Data
+        if not c_data.get('id_designation') and c_data.get('designation_name'):
+            d = db.query(MDesignation).filter(MDesignation.designation_name == c_data['designation_name']).first()
+            if d: c_data['id_designation'] = d.id_designation
+        if not c_data.get('id_department') and c_data.get('department_name'):
+            dep = db.query(MDepartment).filter(MDepartment.department_name == c_data['department_name']).first()
+            if dep: c_data['id_department'] = dep.id_department
+        if not c_data.get('id_salutation') and c_data.get('salutation_name'):
+            sal = db.query(MSalutation).filter(MSalutation.salutation_name == c_data['salutation_name']).first()
+            if sal: c_data['id_salutation'] = sal.id_salutation
+
+        # Clean string fields
+        c_data.pop("salutation_name", None)
+        c_data.pop("designation_name", None)
+        c_data.pop("department_name", None)
+
+        new_contact = Contact(**c_data)
+        db.add(new_contact)
+
+    db.commit()
+    db.refresh(new_partner)
+    return new_partner
 
 @router.get("/partners/{id}", response_model=PartnerSchema)
 def get_partner(id: int, db: Session = Depends(get_db)):
@@ -674,16 +1129,7 @@ def create_office(data: OfficeBase, db: Session = Depends(get_db)):
         if city:
             office_data['id_city'] = city.id_city
 
-    # =========================
-    # ✅ TIMEZONE
-    # =========================
-    if not office_data.get('timezone_id') and office_data.get('timezone_name'):
-        tz = db.query(MTimezone).filter(
-            MTimezone.timezone_name == office_data['timezone_name']
-        ).first()
-        if tz:
-            office_data['timezone_id'] = tz.id_timezone
-
+  
     # =========================
     # ❗ VALIDATIONS
     # =========================

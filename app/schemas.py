@@ -56,13 +56,28 @@ class OfficeBase(BaseModel):
     country: Optional[str] = None
     pincode: Optional[str] = None
     address: Optional[str] = None
-    timezone: Optional[str] = None
-    working_time: Optional[str] = None
-
 class OfficeCreate(OfficeBase):
     entity_type: EntityType
     entity_id: int
+from typing import Optional
 
+class OfficeSchema(BaseModel):
+    office_name: Optional[str]
+    address: Optional[str]
+    pincode: Optional[str]
+
+    # ❌ REMOVE city/state/country
+    # ✅ ADD THESE
+    city_name: Optional[str] = None
+    state_name: Optional[str] = None
+    country_name: Optional[str] = None
+
+    id_city: Optional[int]
+    id_state: Optional[int]
+    id_country: Optional[int]
+
+    class Config:
+        orm_mode = True
 class OfficeSchema(OfficeBase, AuditBase):
     id: int
     entity_type: EntityType

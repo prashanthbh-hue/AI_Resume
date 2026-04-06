@@ -2187,47 +2187,37 @@ def add_customer_office(
 def add_customer_contact(
     customer_id: int = Form(...),
     salutation: str = Form(None),
-    name: str = Form(...),
+    First_name: str = Form(...),
+    last_name: str = Form(...),
     designation: str = Form(None),
-    email: str = Form(None),
     office_email: str = Form(None),
     personal_email: str = Form(None),
     phone: str = Form(None),
     std_code: str = Form(None),
     mobile_1: str = Form(None),
-    mobile_2: str = Form(None),
     department: str = Form(None),
     working_time: str = Form(None),
     time_zone: str = Form(None),
     description: str = Form(None),
-    city: str = Form(None),
-    state: str = Form(None),
-    country: str = Form(None),
-    pincode: str = Form(None),
     db: Session = Depends(get_db)
 ):
     try:
         new_contact = CustomerContact(
             customer_id=customer_id,
             salutation=salutation,
-            full_name=name,
+            First_name=First_name,
+            last_name=last_name,
             designation=designation,
-            email=email,
             office_email=office_email,
             personal_email=personal_email,
             phone=phone,
             std_code=std_code,
             mobile_1=mobile_1,
-            mobile_2=mobile_2,
             department=department,
             working_time=working_time,
             time_zone=time_zone,
             description=description,
-            city=city,
-            state=state,
-            country=country,
-            pincode=pincode
-        )
+            )
         db.add(new_contact)
         db.commit()
         db.refresh(new_contact)

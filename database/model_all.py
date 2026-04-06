@@ -297,73 +297,156 @@ class Partner(Base):
 
 class Office(Base):
     __tablename__ = 'office'
+
     idoffice = Column(Integer, primary_key=True, autoincrement=True)
+
     idcompany = Column(Integer, ForeignKey('company.idcompany'))
     idpartner = Column(Integer, ForeignKey('partner.idpartner'))
+
     id_city = Column(Integer, ForeignKey('m_city.id_city'))
     id_state = Column(Integer, ForeignKey('m_state.id_state'))
     id_country = Column(Integer, ForeignKey('m_country.id_country'))
-    timezone_id = Column(Integer, ForeignKey('m_timezone.id_timezone'))
-    company_name = Column(String(255))
-    partner_name = Column(String(255))
-    office_name = Column(String(255), nullable=False)
-    office_type = Column(String(100))
+
     id_office_type = Column(Integer, ForeignKey('m_office_type.id_office_type'))
+
+    office_name = Column(String(255), nullable=False)
     address = Column(Text)
-    city_name = Column(String(100))
-    state_name = Column(String(100))
-    country_name = Column(String(100))
     pincode = Column(String(20))
-    working_time = Column(String(100))
-    timezone_name = Column(String(100))
+
     created_by = Column(Integer)
     updated_by = Column(Integer)
+
     created_on = Column(TIMESTAMP, server_default=func.current_timestamp())
     updated_on = Column(TIMESTAMP, server_default=func.current_timestamp(), onupdate=func.current_timestamp())
+
     status_flag = Column(TINYINT, default=1)
 
+    # Relationships
     company = relationship("Company", back_populates="offices")
     partner = relationship("Partner", back_populates="offices")
     contacts = relationship("Contact", back_populates="office")
+
     city = relationship("MCity")
     state = relationship("MState")
     country = relationship("MCountry")
-    timezone = relationship("MTimezone")
     office_type_rel = relationship("MOfficeType")
 
+# class Office(Base):
+#     __tablename__ = 'office'
+#     idoffice = Column(Integer, primary_key=True, autoincrement=True)
+#     idcompany = Column(Integer, ForeignKey('company.idcompany'))
+#     idpartner = Column(Integer, ForeignKey('partner.idpartner'))
+#     id_city = Column(Integer, ForeignKey('m_city.id_city'))
+#     id_state = Column(Integer, ForeignKey('m_state.id_state'))
+#     id_country = Column(Integer, ForeignKey('m_country.id_country'))
+    
+#     # company_name = Column(String(255))
+#     # partner_name = Column(String(255))
+#     # office_name = Column(String(255), nullable=False)
+#     office_type = Column(String(100))
+#     id_office_type = Column(Integer, ForeignKey('m_office_type.id_office_type'))
+#     address = Column(Text)
+#     # city_name = Column(String(100))
+#     # state_name = Column(String(100))
+#     # country_name = Column(String(100))
+#     pincode = Column(String(20))
+#     created_by = Column(Integer)
+#     updated_by = Column(Integer)
+#     created_on = Column(TIMESTAMP, server_default=func.current_timestamp())
+#     updated_on = Column(TIMESTAMP, server_default=func.current_timestamp(), onupdate=func.current_timestamp())
+#     status_flag = Column(TINYINT, default=1)
+
+#     company = relationship("Company", back_populates="offices")
+#     partner = relationship("Partner", back_populates="offices")
+#     contacts = relationship("Contact", back_populates="office")
+#     city = relationship("MCity")
+#     state = relationship("MState")
+#     country = relationship("MCountry")
+#     office_type_rel = relationship("MOfficeType")
+
+# class Contact(Base):
+#     __tablename__ = 'contact'
+#     idcontact = Column(Integer, primary_key=True, autoincrement=True)
+#     idcompany = Column(Integer, ForeignKey('company.idcompany'))
+#     idpartner = Column(Integer, ForeignKey('partner.idpartner'))
+#     idoffice = Column(Integer, ForeignKey('office.idoffice'), nullable=False)
+#     id_salutation = Column(Integer, ForeignKey('m_salutation.id_salutation'))
+#     id_designation = Column(Integer, ForeignKey('m_designation.id_designation'))
+#     id_department = Column(Integer, ForeignKey('m_department.id_department'))
+#     # company_name = Column(String(255))
+#     # partner_name = Column(String(255))
+#     # office_name = Column(String(255))
+#     # salutation_name = Column(String(20))
+#     first_name = Column(String(100), nullable=False)
+#     last_name = Column(String(100))
+#     # designation_name = Column(String(100))
+#     # department_name = Column(String(100))
+#     office_email = Column(String(255))
+#     personal_email = Column(String(255))
+#     std_code = Column(String(10))
+#     phone_number = Column(String(20))
+#     mobile_number_1 = Column(String(20))
+#     timezone_id = Column(Integer, ForeignKey('m_timezone.id_timezone'))
+#     working_time = Column(String(100))
+#     timezone_name = Column(String(100))
+#     description = Column(Text)
+#     created_by = Column(Integer)
+#     updated_by = Column(Integer)
+#     created_on = Column(TIMESTAMP, server_default=func.current_timestamp())
+#     updated_on = Column(TIMESTAMP, server_default=func.current_timestamp(), onupdate=func.current_timestamp())
+#     status_flag = Column(TINYINT, default=1)
+
+#     company = relationship("Company", back_populates="contacts")
+#     partner = relationship("Partner", back_populates="contacts")
+#     office = relationship("Office", back_populates="contacts")
+    
+#     salutation = relationship("MSalutation")
+#     designation = relationship("MDesignation")
+#     # timezone = relationship("MTimezone")
+#     department = relationship("MDepartment")
 class Contact(Base):
     __tablename__ = 'contact'
+
     idcontact = Column(Integer, primary_key=True, autoincrement=True)
+
     idcompany = Column(Integer, ForeignKey('company.idcompany'))
     idpartner = Column(Integer, ForeignKey('partner.idpartner'))
     idoffice = Column(Integer, ForeignKey('office.idoffice'), nullable=False)
+
     id_salutation = Column(Integer, ForeignKey('m_salutation.id_salutation'))
     id_designation = Column(Integer, ForeignKey('m_designation.id_designation'))
     id_department = Column(Integer, ForeignKey('m_department.id_department'))
-    company_name = Column(String(255))
-    partner_name = Column(String(255))
-    office_name = Column(String(255))
-    salutation_name = Column(String(20))
+
     first_name = Column(String(100), nullable=False)
     last_name = Column(String(100))
-    designation_name = Column(String(100))
-    department_name = Column(String(100))
+
     office_email = Column(String(255))
     personal_email = Column(String(255))
+
     std_code = Column(String(10))
     phone_number = Column(String(20))
     mobile_number_1 = Column(String(20))
-    mobile_number_2 = Column(String(20))
+
+    # ✅ KEEP THESE
+    timezone_id = Column(Integer, ForeignKey('m_timezone.id_timezone'))
+    working_time = Column(String(100))
+
     description = Column(Text)
+
     created_by = Column(Integer)
     updated_by = Column(Integer)
+
     created_on = Column(TIMESTAMP, server_default=func.current_timestamp())
     updated_on = Column(TIMESTAMP, server_default=func.current_timestamp(), onupdate=func.current_timestamp())
+
     status_flag = Column(TINYINT, default=1)
 
+    # Relationships
     company = relationship("Company", back_populates="contacts")
     partner = relationship("Partner", back_populates="contacts")
     office = relationship("Office", back_populates="contacts")
+
     salutation = relationship("MSalutation")
     designation = relationship("MDesignation")
     department = relationship("MDepartment")
+    timezone = relationship("MTimezone")
