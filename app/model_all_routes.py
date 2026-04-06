@@ -148,14 +148,21 @@ class CompanyTypeSchema(BaseORM):
     
 class OfficeBase(BaseORM):
     office_name: str
+    # IDs
     idcompany: Optional[int] = None
     idpartner: Optional[int] = None
     id_city: Optional[int] = None
     id_state: Optional[int] = None
     id_country: Optional[int] = None
     timezone_id: Optional[int] = None
-    office_type: Optional[str] = None
     id_office_type: Optional[int] = None
+    # Names (from frontend)
+    city: Optional[str] = None
+    state: Optional[str] = None
+    country: Optional[str] = None
+    timezone_name: Optional[str] = None
+    office_type: Optional[str] = None
+    # Other fields
     address: Optional[str] = None
     pincode: Optional[str] = None
     working_time: Optional[str] = None
@@ -627,7 +634,9 @@ def get_offices(company_id: Optional[int] = Query(None, alias="countryId"),
 def create_office(data: OfficeBase, db: Session = Depends(get_db)):
     office_data = data.model_dump()
 
-    # ✅ Office Type mapping
+    # =========================
+    # ✅ OFFICE TYPE
+    # =========================
     if not office_data.get('id_office_type') and office_data.get('office_type'):
         otype = db.query(MOfficeType).filter(
             MOfficeType.office_type_name == office_data['office_type']
@@ -635,7 +644,9 @@ def create_office(data: OfficeBase, db: Session = Depends(get_db)):
         if otype:
             office_data['id_office_type'] = otype.id_office_type
 
-    # ✅ Country mapping
+    # =========================
+    # ✅ COUNTRY
+    # =========================
     if not office_data.get('id_country') and office_data.get('country'):
         country = db.query(MCountry).filter(
             MCountry.country_name == office_data['country']
@@ -643,7 +654,9 @@ def create_office(data: OfficeBase, db: Session = Depends(get_db)):
         if country:
             office_data['id_country'] = country.id_country
 
-    # ✅ State mapping
+    # =========================
+    # ✅ STATE
+    # =========================
     if not office_data.get('id_state') and office_data.get('state'):
         state = db.query(MState).filter(
             MState.state_name == office_data['state']
@@ -651,7 +664,9 @@ def create_office(data: OfficeBase, db: Session = Depends(get_db)):
         if state:
             office_data['id_state'] = state.id_state
 
-    # ✅ City mapping
+    # =========================
+    # ✅ CITY
+    # =========================
     if not office_data.get('id_city') and office_data.get('city'):
         city = db.query(MCity).filter(
             MCity.city_name == office_data['city']
@@ -659,7 +674,23 @@ def create_office(data: OfficeBase, db: Session = Depends(get_db)):
         if city:
             office_data['id_city'] = city.id_city
 
-    # ❗ IMPORTANT VALIDATION
+    # =========================
+    # ✅ TIMEZONE
+    # =========================
+    if not office_data.get('timezone_id') and office_data.get('timezone_name'):
+        tz = db.query(MTimezone).filter(
+            MTimezone.timezone_name == office_data['timezone_name']
+        ).first()
+        if tz:
+            office_data['timezone_id'] = tz.id_timezone
+
+    # =========================
+    # ❗ VALIDATIONS
+    # =========================
+
+    if not office_data.get('office_name'):
+        raise HTTPException(status_code=400, detail="Office name is required")
+
     if not office_data.get('id_country'):
         raise HTTPException(status_code=400, detail="Invalid country")
 
@@ -669,12 +700,28 @@ def create_office(data: OfficeBase, db: Session = Depends(get_db)):
     if not office_data.get('id_city'):
         raise HTTPException(status_code=400, detail="Invalid city")
 
-    new_obj = Office(**office_data)
-    db.add(new_obj)
-    db.commit()
-    db.refresh(new_obj)
+    if not office_data.get('id_office_type'):
+        raise HTTPException(status_code=400, detail="Invalid office type")
 
-    return new_obj
+    # =========================
+    # ❗ COMPANY / PARTNER CHECK
+    # =========================
+    if not office_data.get('idcompany') and not office_data.get('idpartner'):
+        raise HTTPException(
+            status_code=400,
+            detail="Either company or partner must be provided"
+        )
+
+    # =========================
+    # 🚀 INSERT
+    # =========================
+    new_office = Office(**office_data)
+    db.add(new_office)
+    db.commit()
+    db.refresh(new_office)
+
+    return new_office
+
 @router.get("/offices/{id}", response_model=OfficeSchema)
 def get_office(id: int, db: Session = Depends(get_db)):
     return get_one(Office, 'idoffice', id, db)
@@ -702,10 +749,59 @@ def get_contacts(company_id: Optional[int] = Query(None, alias="companyId"),
         query = query.filter(Contact.idoffice == office_id)
     return {"contacts": query.all()}
 
+# @router.post("/contacts", response_model=ContactSchema)
+# def create_contact(data: ContactBase, db: Session = Depends(get_db)):
+#     return create_one(Contact, data, db)
 @router.post("/contacts", response_model=ContactSchema)
 def create_contact(data: ContactBase, db: Session = Depends(get_db)):
-    return create_one(Contact, data, db)
+    contact_data = data.model_dump()
 
+    # ✅ SALUTATION mapping
+    if not contact_data.get('id_salutation') and contact_data.get('salutation_name'):
+        sal = db.query(MSalutation).filter(
+            MSalutation.salutation_name == contact_data['salutation_name']
+        ).first()
+        if sal:
+            contact_data['id_salutation'] = sal.id_salutation
+
+    # ✅ DESIGNATION mapping
+    if not contact_data.get('id_designation') and contact_data.get('designation_name'):
+        des = db.query(MDesignation).filter(
+            MDesignation.designation_name == contact_data['designation_name']
+        ).first()
+        if des:
+            contact_data['id_designation'] = des.id_designation
+
+    # ✅ DEPARTMENT mapping
+    if not contact_data.get('id_department') and contact_data.get('department_name'):
+        dept = db.query(MDepartment).filter(
+            MDepartment.department_name == contact_data['department_name']
+        ).first()
+        if dept:
+            contact_data['id_department'] = dept.id_department
+
+    # ❗ VALIDATION
+    if not contact_data.get('id_salutation'):
+        raise HTTPException(status_code=400, detail="Invalid salutation")
+
+    if not contact_data.get('id_designation'):
+        raise HTTPException(status_code=400, detail="Invalid designation")
+
+    if not contact_data.get('id_department'):
+        raise HTTPException(status_code=400, detail="Invalid department")
+
+    # ❗ Ensure office exists
+    office = db.query(Office).filter(Office.idoffice == contact_data['idoffice']).first()
+    if not office:
+        raise HTTPException(status_code=400, detail="Invalid office ID")
+
+    new_obj = Contact(**contact_data)
+    db.add(new_obj)
+    db.commit()
+    db.refresh(new_obj)
+
+    return new_obj
+    
 @router.get("/contacts/{id}", response_model=ContactSchema)
 def get_contact(id: int, db: Session = Depends(get_db)):
     return get_one(Contact, 'idcontact', id, db)
