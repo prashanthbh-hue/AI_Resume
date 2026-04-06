@@ -1,0 +1,23 @@
+PyPDF2
+python-docx
+langchain-ollama
+reportlab
+fastapi
+sentence-transformers
+scikit-learn
+sqlalchemy
+pymysql
+python-dotenv
+python-dateutil
+opencage
+pytest
+httpx
+python-multipart
+# AI/LLM components
+langchain_community
+langchain
+python-jose
+passlib
+bcrypt
+python-multipart
+ cryptography

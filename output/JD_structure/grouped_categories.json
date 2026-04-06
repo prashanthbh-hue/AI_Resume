@@ -1,0 +1,64 @@
+{
+    "by_cloud_provider": {
+        "aws": [],
+        "azure": [],
+        "gcp": []
+    },
+    "by_programming_language": {
+        "python": [
+            "r",
+            "matlab"
+        ],
+        "java": [],
+        "javascript": [],
+        "typescript": []
+    },
+    "by_framework": {
+        "backend_frameworks": [],
+        "frontend_frameworks": [],
+        "ml_frameworks": []
+    },
+    "by_use_case": {
+        "web_development": [],
+        "machine_learning": [
+            "data_storage"
+        ],
+        "data_storage": [
+            "databases"
+        ],
+        "devops": [],
+        "cloud_compute": []
+    },
+    "by_deployment_model": {
+        "serverless": [],
+        "containers": [],
+        "virtual_machines": [],
+        "managed_services": []
+    },
+    "relationships": {
+        "alternatives": {
+            "cloud_ml_platforms": [
+                "aws",
+                "azure",
+                "gcp"
+            ],
+            "python_frameworks": [
+                "django",
+                "flask"
+            ],
+            "databases": [
+                "sql",
+                "nosql"
+            ],
+            "container_orchestration": [
+                "kubernetes"
+            ]
+        },
+        "complementary": {
+            "modern_web_stack": [],
+            "java_enterprise": [],
+            "ml_pipeline": [],
+            "cloud_native": []
+        }
+    }
+}

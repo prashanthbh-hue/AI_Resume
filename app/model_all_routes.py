@@ -1,0 +1,822 @@
+from pydantic import BaseModel, EmailStr, Field
+from typing import Optional, List
+from datetime import datetime
+from decimal import Decimal
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.orm import Session
+from database.models.db import get_db
+from database.model_all import (
+    MCompany, MPartner, MIndustry, MCurrency, MTimezone, MSalutation,
+    MDepartment, MDesignation, MCountry, MState, MCity, MRole, MUser,
+    Company, Partner, Office, Contact,MOfficeType,MCompanyType
+)
+
+router = APIRouter()
+
+from pydantic.alias_generators import to_camel
+
+class BaseORM(BaseModel):
+    model_config = {
+        "from_attributes": True,
+        "populate_by_name": True,
+        "alias_generator": to_camel,
+    }
+
+# --- Schemas ---
+
+class MasterBase(BaseORM):
+    created_by: Optional[int] = None
+    updated_by: Optional[int] = None
+    status_flag: Optional[int] = 1
+
+class RoleSchema(MasterBase):
+    id: int = Field(validation_alias="id_role")
+    role_name: str
+    created_on: datetime
+    updated_on: datetime
+
+class UserBase(BaseORM):
+    username: str
+    email: Optional[str] = None
+    id_role: int
+    is_active: Optional[int] = 1
+
+class UserSchema(UserBase, MasterBase):
+    id: int = Field(validation_alias="id_user")
+    created_on: datetime
+    updated_on: datetime
+
+class CandidateBase(BaseORM):
+    candidate_name: Optional[str] = None
+    position: Optional[str] = None
+    experience: Optional[str] = None
+    score: Optional[Decimal] = None
+    user_id: Optional[int] = None
+
+class CandidateSchema(CandidateBase):
+    id: int
+    extracted_on: datetime
+
+class JobDescriptionBase(BaseORM):
+    company_name: Optional[str] = None
+    position: Optional[str] = None
+    years_of_experience: Optional[str] = None
+    work_mode: Optional[str] = None
+    employment_type: Optional[str] = None
+    min_budget_lpa: Optional[Decimal] = None
+    max_budget_lpa: Optional[Decimal] = None
+    jd: Optional[str] = None
+    status: Optional[str] = "OPEN"
+
+class JobDescriptionSchema(JobDescriptionBase):
+    id: int
+    created_time: datetime
+    updated_time: datetime
+
+class IndustrySchema(MasterBase):
+    id: int = Field(validation_alias="id_industry")
+    industry_name: str
+    created_on: datetime
+    updated_on: datetime
+
+class CurrencySchema(MasterBase):
+    id: int = Field(validation_alias="id_currency")
+    currency_code: Optional[str] = None
+    currency_name: Optional[str] = None
+    symbol: Optional[str] = None
+    created_on: datetime
+    updated_on: datetime
+
+class TimezoneSchema(MasterBase):
+    id: int = Field(validation_alias="id_timezone")
+    timezone_name: Optional[str] = None
+    timezone_code: Optional[str] = None
+    utc_offset: Optional[str] = None
+    created_on: datetime
+    updated_on: datetime
+
+class SalutationSchema(MasterBase):
+    id: int = Field(validation_alias="id_salutation")
+    salutation_name: str
+    created_on: datetime
+    updated_on: datetime
+
+class DepartmentSchema(MasterBase):
+    id: int = Field(validation_alias="id_department")
+    department_name: str
+    created_on: datetime
+    updated_on: datetime
+
+class DesignationSchema(MasterBase):
+    id: int = Field(validation_alias="id_designation")
+    designation_name: str
+    created_on: datetime
+    updated_on: datetime
+
+class CountrySchema(MasterBase):
+    id: int = Field(validation_alias="id_country")
+    country_name: str
+    created_on: datetime
+    updated_on: datetime
+
+class StateSchema(MasterBase):
+    id: int = Field(validation_alias="id_state")
+    state_name: str
+    id_country: Optional[int] = None
+    created_on: datetime
+    updated_on: datetime
+
+class CitySchema(MasterBase):
+    id: int = Field(validation_alias="id_city")
+    city_name: str
+    id_state: Optional[int] = None
+    id_country: Optional[int] = None
+    created_on: datetime
+    updated_on: datetime
+
+class OfficeTypeSchema(BaseORM):
+    id: int = Field(validation_alias="id_office_type")
+    office_type_name: str
+    created_on: datetime
+    updated_on: datetime
+
+class CompanyTypeSchema(BaseORM):
+    id: int = Field(validation_alias="id_company_type")
+    company_type_name: str
+    created_on: datetime
+    updated_on: datetime
+    
+class OfficeBase(BaseORM):
+    office_name: str
+    idcompany: Optional[int] = None
+    idpartner: Optional[int] = None
+    id_city: Optional[int] = None
+    id_state: Optional[int] = None
+    id_country: Optional[int] = None
+    timezone_id: Optional[int] = None
+    office_type: Optional[str] = None
+    id_office_type: Optional[int] = None
+    address: Optional[str] = None
+    pincode: Optional[str] = None
+    working_time: Optional[str] = None
+    status_flag: Optional[int] = 1
+
+class OfficeSchema(OfficeBase):
+    id: int = Field(validation_alias="idoffice")
+    city_name: Optional[str] = None
+    state_name: Optional[str] = None
+    country_name: Optional[str] = None
+    timezone_name: Optional[str] = None
+    created_on: datetime
+    updated_on: datetime
+
+class ContactBase(BaseORM):
+    idoffice: int
+    idcompany: Optional[int] = None
+    idpartner: Optional[int] = None
+    id_salutation: Optional[int] = None
+    id_designation: Optional[int] = None
+    id_department: Optional[int] = None
+    first_name: str
+    last_name: Optional[str] = None
+    office_email: Optional[str] = None
+    personal_email: Optional[str] = None
+    phone_number: Optional[str] = None
+    mobile_number_1: Optional[str] = None
+    mobile_number_2: Optional[str] = None
+    description: Optional[str] = None
+    status_flag: Optional[int] = 1
+
+class ContactSchema(ContactBase):
+    id: int = Field(validation_alias="idcontact")
+    salutation_name: Optional[str] = None
+    designation_name: Optional[str] = None
+    department_name: Optional[str] = None
+    created_on: datetime
+    updated_on: datetime
+
+class CompanyBase(BaseORM):
+    idm_company: Optional[int] = None
+    company_name: str
+    industry_id: Optional[int] = None
+    currency_id: Optional[int] = None
+    company_type: Optional[str] = None
+    id_company_type: Optional[int] = None
+    pan: Optional[str] = None
+    gst: Optional[str] = None
+    website_url: Optional[str] = None
+    linkedin_url: Optional[str] = None
+    description: Optional[str] = None
+    status_flag: Optional[int] = 1
+
+class CompanySchema(CompanyBase):
+    id: int = Field(validation_alias="idcompany")
+    created_on: datetime
+    updated_on: datetime
+    offices: List[OfficeSchema] = []
+    contacts: List[ContactSchema] = []
+
+class PartnerBase(BaseORM):
+    id_mpartner: Optional[int] = None
+    partner_name: str
+    industry_id: Optional[int] = None
+    currency_id: Optional[int] = None
+    industry_name: Optional[str] = None
+    currency_code: Optional[str] = None
+    email_broadcast: Optional[str] = None
+    website_url: Optional[str] = None
+    linkedin_url: Optional[str] = None
+    gst: Optional[str] = None
+    pan: Optional[str] = None
+    partner_revenue: Optional[Decimal] = None
+    employee_count: Optional[int] = None
+    recruiter_count: Optional[int] = None
+    turnover_last_3yrs: Optional[Decimal] = None
+    current_turnover: Optional[Decimal] = None
+    turnover_amount: Optional[Decimal] = None
+    annual_revenue: Optional[Decimal] = None
+    c2h_percentage: Optional[Decimal] = None
+    c2c_applicable: Optional[int] = None
+    top_skills: Optional[str] = None
+    status_flag: Optional[int] = 1
+
+class PartnerSchema(PartnerBase):
+    id: int = Field(validation_alias="idpartner")
+    created_on: datetime
+    updated_on: datetime
+    offices: List[OfficeSchema] = []
+    contacts: List[ContactSchema] = []
+
+class MCompanySchema(MasterBase):
+    id: int = Field(validation_alias="id_mcompany")
+    company_name: str
+    created_on: datetime
+    updated_on: datetime
+
+class MPartnerSchema(MasterBase):
+    id: int = Field(validation_alias="id_mpartner")
+    partner_name: str
+    created_on: datetime
+    updated_on: datetime
+
+class JDResumeMatchSchema(BaseORM):
+    id: int
+    resume_id: Optional[int] = None
+    overall_score: Optional[Decimal] = None
+    created_at: datetime
+
+class ResumeUploadSchema(BaseORM):
+    id: int
+    file_path: Optional[str] = None
+    upload_time: datetime
+
+class ResumeStorageSchema(BaseORM):
+    id: int
+    candidate_id: Optional[int] = None
+    parsed_data: Optional[str] = None
+    uploaded_time: datetime
+
+# --- Helper for Generic Master Data ---
+def get_all_master(model, db: Session):
+    return db.query(model).filter(model.status_flag == 1).all()
+
+# --- Generic CRUD Helpers ---
+
+def get_one(model, id_field, id_val, db: Session):
+    obj = db.query(model).filter(getattr(model, id_field) == id_val).first()
+    if not obj:
+        raise HTTPException(status_code=404, detail=f"{model.__name__} not found")
+    return obj
+
+def create_one(model, data, db: Session):
+    new_obj = model(**data.model_dump())
+    db.add(new_obj)
+    db.commit()
+    db.refresh(new_obj)
+    return new_obj
+
+def update_one(model, id_field, id_val, data, db: Session):
+    obj = get_one(model, id_field, id_val, db)
+    update_data = data.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(obj, key, value)
+    db.commit()
+    db.refresh(obj)
+    return obj
+
+def delete_one(model, id_field, id_val, db: Session, soft=True):
+    obj = get_one(model, id_field, id_val, db)
+    if soft and hasattr(obj, 'status_flag'):
+        obj.status_flag = 0
+        db.commit()
+    else:
+        db.delete(obj)
+        db.commit()
+    return {"status": "success", "message": f"{model.__name__} deleted"}
+
+# --- Routes ---
+
+# Roles
+@router.get("/roles", response_model=List[RoleSchema])
+def get_roles(db: Session = Depends(get_db)):
+    return get_all_master(MRole, db)
+
+@router.get("/roles/{id}", response_model=RoleSchema)
+def get_role(id: int, db: Session = Depends(get_db)):
+    return get_one(MRole, 'id_role', id, db)
+
+@router.post("/roles", response_model=RoleSchema)
+def create_role(data: MasterBase, db: Session = Depends(get_db)): # Assuming Role uses name too
+    # Custom creation if needed, but generic works
+    return create_one(MRole, data, db)
+
+# Users
+@router.get("/users")
+def get_users(db: Session = Depends(get_db)):
+    data = db.query(MUser).filter(MUser.status_flag == 1).all()
+    return {"users": [UserSchema.model_validate(u) for u in data]}
+
+@router.get("/users/{id}", response_model=UserSchema)
+def get_user(id: int, db: Session = Depends(get_db)):
+    return get_one(MUser, 'id_user', id, db)
+
+# Master Companies (Explicit Routes)
+@router.get("/master-companies")
+def get_m_companies(db: Session = Depends(get_db)):
+    data = get_all_master(MCompany, db)
+    return {"companies": data}
+
+@router.post("/master-companies", response_model=MCompanySchema)
+def create_m_company(data: MasterBase, db: Session = Depends(get_db)):
+    return create_one(MCompany, data, db)
+
+# Industries
+@router.get("/industries")
+def get_industries(db: Session = Depends(get_db)):
+    data = get_all_master(MIndustry, db)
+    return {"industries": [IndustrySchema.model_validate(i) for i in data]}
+
+@router.post("/industries", response_model=IndustrySchema)
+def create_industry(data: MasterBase, name: str = Query(...), db: Session = Depends(get_db)):
+    # Using Query for simple names if needed, but MasterBase is better for JSON
+    new_obj = MIndustry(industry_name=name, status_flag=1)
+    db.add(new_obj)
+    db.commit()
+    db.refresh(new_obj)
+    return new_obj
+
+@router.get("/industries/{id}", response_model=IndustrySchema)
+def get_industry(id: int, db: Session = Depends(get_db)):
+    return get_one(MIndustry, 'id_industry', id, db)
+
+# Company Types
+@router.get("/company-types")
+def get_company_types(db: Session = Depends(get_db)):
+    data = get_all_master(MCompanyType, db)
+    return {"companyTypes": [CompanyTypeSchema.model_validate(i) for i in data]}
+
+@router.post("/company-types", response_model=CompanyTypeSchema)
+def create_company_type(name: str = Query(...), db: Session = Depends(get_db)):
+    new_obj = MCompanyType(company_type_name=name, status_flag=1)
+    db.add(new_obj)
+    db.commit()
+    db.refresh(new_obj)
+    return new_obj
+
+@router.get("/company-types/{id}", response_model=CompanyTypeSchema)
+def get_company_type(id: int, db: Session = Depends(get_db)):
+    return get_one(MCompanyType, 'id_company_type', id, db)
+
+@router.put("/company-types/{id}", response_model=CompanyTypeSchema)
+def update_company_type(id: int, name: str = Query(...), db: Session = Depends(get_db)):
+    obj = get_one(MCompanyType, 'id_company_type', id, db)
+    obj.company_type_name = name
+    db.commit()
+    db.refresh(obj)
+    return obj
+
+@router.delete("/company-types/{id}")
+def delete_company_type(id: int, db: Session = Depends(get_db)):
+    return delete_one(MCompanyType, 'id_company_type', id, db)
+
+# Office Types
+@router.get("/office-types")
+def get_office_types(db: Session = Depends(get_db)):
+    data = get_all_master(MOfficeType, db)
+    return {"officeTypes": [OfficeTypeSchema.model_validate(i) for i in data]}
+
+@router.post("/office-types", response_model=OfficeTypeSchema)
+def create_office_type(name: str = Query(...), db: Session = Depends(get_db)):
+    new_obj = MOfficeType(office_type_name=name, status_flag=1)
+    db.add(new_obj)
+    db.commit()
+    db.refresh(new_obj)
+    return new_obj
+
+@router.get("/office-types/{id}", response_model=OfficeTypeSchema)
+def get_office_type(id: int, db: Session = Depends(get_db)):
+    return get_one(MOfficeType, 'id_office_type', id, db)
+
+@router.put("/office-types/{id}", response_model=OfficeTypeSchema)
+def update_office_type(id: int, name: str = Query(...), db: Session = Depends(get_db)):
+    obj = get_one(MOfficeType, 'id_office_type', id, db)
+    obj.office_type_name = name
+    db.commit()
+    db.refresh(obj)
+    return obj
+
+@router.delete("/office-types/{id}")
+def delete_office_type(id: int, db: Session = Depends(get_db)):
+    return delete_one(MOfficeType, 'id_office_type', id, db)
+
+
+# Currencies
+@router.get("/currencies")
+def get_currencies(db: Session = Depends(get_db)):
+    data = get_all_master(MCurrency, db)
+    return {"currencies": [CurrencySchema.model_validate(i) for i in data]}
+
+@router.post("/currencies", response_model=CurrencySchema)
+def create_currency(name: str = Query(...), code: str = Query(...), db: Session = Depends(get_db)):
+    new_obj = MCurrency(currency_name=name, currency_code=code, status_flag=1)
+    db.add(new_obj)
+    db.commit()
+    db.refresh(new_obj)
+    return new_obj
+
+@router.get("/currencies/{id}", response_model=CurrencySchema)
+def get_currency(id: int, db: Session = Depends(get_db)):
+    return get_one(MCurrency, 'id_currency', id, db)
+
+# Timezones
+@router.get("/timezones")
+def get_timezones(db: Session = Depends(get_db)):
+    data = get_all_master(MTimezone, db)
+    return {"timezones": [TimezoneSchema.model_validate(i) for i in data]}
+
+@router.post("/timezones", response_model=TimezoneSchema)
+def create_timezone(name: str = Query(...), db: Session = Depends(get_db)):
+    new_obj = MTimezone(timezone_name=name, status_flag=1)
+    db.add(new_obj)
+    db.commit()
+    db.refresh(new_obj)
+    return new_obj
+
+# Countries
+@router.get("/countries")
+def get_countries(db: Session = Depends(get_db)):
+    data = get_all_master(MCountry, db)
+    return {"countries": [CountrySchema.model_validate(i) for i in data]}
+
+# States
+@router.get("/states")
+def get_states(country_id: Optional[int] = Query(None, alias="countryId"), db: Session = Depends(get_db)):
+    query = db.query(MState).filter(MState.status_flag == 1)
+    if country_id:
+        query = query.filter(MState.id_country == country_id)
+    data = query.all()
+    return {"states": [StateSchema.model_validate(i) for i in data]}
+
+# Cities
+@router.get("/cities")
+def get_cities(state_id: Optional[int] = Query(None, alias="stateId"), db: Session = Depends(get_db)):
+    query = db.query(MCity).filter(MCity.status_flag == 1)
+    if state_id:
+        query = query.filter(MCity.id_state == state_id)
+    data = query.all()
+    return {"cities": [CitySchema.model_validate(i) for i in data]}
+
+
+
+# Companies
+@router.get("/companies")
+def get_companies(db: Session = Depends(get_db)):
+    data = db.query(Company).filter(Company.status_flag == 1).all()
+    return {"companies": data}
+
+@router.post("/companies", response_model=CompanySchema)
+def create_company(data: CompanyBase, db: Session = Depends(get_db)):
+    company_data = data.model_dump()
+    
+    # Auto-map idm_company based on company_name
+    if not company_data.get('idm_company'):
+        master = db.query(MCompany).filter(MCompany.company_name == data.company_name).first()
+        if master:
+            company_data['idm_company'] = master.id_mcompany
+            
+    # Auto-map id_company_type based on company_type name
+    if not company_data.get('id_company_type') and company_data.get('company_type'):
+        ctype = db.query(MCompanyType).filter(MCompanyType.company_type_name == data.company_type).first()
+        if ctype:
+            company_data['id_company_type'] = ctype.id_company_type
+            
+    # Auto-map industry_id based on industry_name
+    if not company_data.get('industry_id') and company_data.get('industry_name'):
+        ind = db.query(MIndustry).filter(MIndustry.industry_name == data.industry_name).first()
+        if ind:
+            company_data['industry_id'] = ind.id_industry
+            
+    # Auto-map currency_id based on currency_code
+    if not company_data.get('currency_id') and company_data.get('currency_code'):
+        curr = db.query(MCurrency).filter(MCurrency.currency_code == data.currency_code).first()
+        if curr:
+            company_data['currency_id'] = curr.id_currency
+
+    # Check for idm_company which is non-nullable (or update model to nullable)
+    if not company_data.get('idm_company'):
+        raise HTTPException(status_code=400, detail="Master Company selection is required.")
+
+    new_obj = Company(**company_data)
+    db.add(new_obj)
+    db.commit()
+    db.refresh(new_obj)
+    return new_obj
+
+@router.get("/companies/{id}", response_model=CompanySchema)
+def get_company(id: int, db: Session = Depends(get_db)):
+    return get_one(Company, 'idcompany', id, db)
+
+@router.put("/companies/{id}", response_model=CompanySchema)
+def update_company(id: int, data: CompanyBase, db: Session = Depends(get_db)):
+    return update_one(Company, 'idcompany', id, data, db)
+
+@router.delete("/companies/{id}")
+def delete_company(id: int, db: Session = Depends(get_db)):
+    return delete_one(Company, 'idcompany', id, db)
+
+# Alias for Frontend (Customers)
+@router.get("/customers")
+def get_customers(db: Session = Depends(get_db)):
+    data = db.query(Company).filter(Company.status_flag == 1).all()
+    return {"customers": data}
+
+@router.post("/customers", response_model=CompanySchema)
+def create_customer(data: CompanyBase, db: Session = Depends(get_db)):
+    return create_company(data, db)
+
+@router.get("/customers/{id}", response_model=CompanySchema)
+def get_customer(id: int, db: Session = Depends(get_db)):
+    return get_company(id, db)
+
+# Partners
+@router.get("/partners")
+def get_partners(db: Session = Depends(get_db)):
+    data = db.query(Partner).filter(Partner.status_flag == 1).all()
+    return {"partners": data}
+
+@router.post("/partners", response_model=PartnerSchema)
+def create_partner(data: PartnerBase, db: Session = Depends(get_db)):
+    return create_one(Partner, data, db)
+
+@router.get("/partners/{id}", response_model=PartnerSchema)
+def get_partner(id: int, db: Session = Depends(get_db)):
+    return get_one(Partner, 'idpartner', id, db)
+
+@router.put("/partners/{id}", response_model=PartnerSchema)
+def update_partner(id: int, data: PartnerBase, db: Session = Depends(get_db)):
+    return update_one(Partner, 'idpartner', id, data, db)
+
+@router.delete("/partners/{id}")
+def delete_partner(id: int, db: Session = Depends(get_db)):
+    return delete_one(Partner, 'idpartner', id, db)
+
+# Offices
+@router.get("/offices")
+def get_offices(company_id: Optional[int] = Query(None, alias="countryId"), 
+                partner_id: Optional[int] = Query(None, alias="partnerId"), 
+                db: Session = Depends(get_db)):
+    query = db.query(Office).filter(Office.status_flag == 1)
+    if company_id:
+        query = query.filter(Office.idcompany == company_id)
+    if partner_id:
+        query = query.filter(Office.idpartner == partner_id)
+    return {"offices": query.all()}
+
+# @router.post("/offices", response_model=OfficeSchema)
+# def create_office(data: OfficeBase, db: Session = Depends(get_db)):
+#     office_data = data.model_dump()
+    
+#     # Auto-map id_office_type
+#     if not office_data.get('id_office_type') and office_data.get('office_type'):
+#         otype = db.query(MOfficeType).filter(MOfficeType.office_type_name == data.office_type).first()
+#         if otype:
+#             office_data['id_office_type'] = otype.id_office_type
+            
+#     # Auto-map identifiers from names for city, state, country if needed
+#     if not office_data.get('id_city') and office_data.get('city_name'):
+#         city = db.query(MCity).filter(MCity.city_name == data.city_name).first()
+#         if city:
+#             office_data['id_city'] = city.id_city
+            
+#     if not office_data.get('id_state') and office_data.get('state_name'):
+#         state = db.query(MState).filter(MState.state_name == data.state_name).first()
+#         if state:
+#             office_data['id_state'] = state.id_state
+            
+#     if not office_data.get('id_country') and office_data.get('country_name'):
+#         country = db.query(MCountry).filter(MCountry.country_name == data.country_name).first()
+#         if country:
+#             office_data['id_country'] = country.id_country
+
+#     new_obj = Office(**office_data)
+#     db.add(new_obj)
+#     db.commit()
+#     db.refresh(new_obj)
+#     return new_obj
+@router.post("/offices", response_model=OfficeSchema)
+def create_office(data: OfficeBase, db: Session = Depends(get_db)):
+    office_data = data.model_dump()
+
+    # ✅ Office Type mapping
+    if not office_data.get('id_office_type') and office_data.get('office_type'):
+        otype = db.query(MOfficeType).filter(
+            MOfficeType.office_type_name == office_data['office_type']
+        ).first()
+        if otype:
+            office_data['id_office_type'] = otype.id_office_type
+
+    # ✅ Country mapping
+    if not office_data.get('id_country') and office_data.get('country'):
+        country = db.query(MCountry).filter(
+            MCountry.country_name == office_data['country']
+        ).first()
+        if country:
+            office_data['id_country'] = country.id_country
+
+    # ✅ State mapping
+    if not office_data.get('id_state') and office_data.get('state'):
+        state = db.query(MState).filter(
+            MState.state_name == office_data['state']
+        ).first()
+        if state:
+            office_data['id_state'] = state.id_state
+
+    # ✅ City mapping
+    if not office_data.get('id_city') and office_data.get('city'):
+        city = db.query(MCity).filter(
+            MCity.city_name == office_data['city']
+        ).first()
+        if city:
+            office_data['id_city'] = city.id_city
+
+    # ❗ IMPORTANT VALIDATION
+    if not office_data.get('id_country'):
+        raise HTTPException(status_code=400, detail="Invalid country")
+
+    if not office_data.get('id_state'):
+        raise HTTPException(status_code=400, detail="Invalid state")
+
+    if not office_data.get('id_city'):
+        raise HTTPException(status_code=400, detail="Invalid city")
+
+    new_obj = Office(**office_data)
+    db.add(new_obj)
+    db.commit()
+    db.refresh(new_obj)
+
+    return new_obj
+@router.get("/offices/{id}", response_model=OfficeSchema)
+def get_office(id: int, db: Session = Depends(get_db)):
+    return get_one(Office, 'idoffice', id, db)
+
+@router.put("/offices/{id}", response_model=OfficeSchema)
+def update_office(id: int, data: OfficeBase, db: Session = Depends(get_db)):
+    return update_one(Office, 'idoffice', id, data, db)
+
+@router.delete("/offices/{id}")
+def delete_office(id: int, db: Session = Depends(get_db)):
+    return delete_one(Office, 'idoffice', id, db)
+
+# Contacts
+@router.get("/contacts")
+def get_contacts(company_id: Optional[int] = Query(None, alias="companyId"), 
+                 partner_id: Optional[int] = Query(None, alias="partnerId"), 
+                 office_id: Optional[int] = Query(None, alias="officeId"), 
+                 db: Session = Depends(get_db)):
+    query = db.query(Contact).filter(Contact.status_flag == 1)
+    if company_id:
+        query = query.filter(Contact.idcompany == company_id)
+    if partner_id:
+        query = query.filter(Contact.idpartner == partner_id)
+    if office_id:
+        query = query.filter(Contact.idoffice == office_id)
+    return {"contacts": query.all()}
+
+@router.post("/contacts", response_model=ContactSchema)
+def create_contact(data: ContactBase, db: Session = Depends(get_db)):
+    return create_one(Contact, data, db)
+
+@router.get("/contacts/{id}", response_model=ContactSchema)
+def get_contact(id: int, db: Session = Depends(get_db)):
+    return get_one(Contact, 'idcontact', id, db)
+
+@router.put("/contacts/{id}", response_model=ContactSchema)
+def update_contact(id: int, data: ContactBase, db: Session = Depends(get_db)):
+    return update_one(Contact, 'idcontact', id, data, db)
+
+@router.delete("/contacts/{id}")
+def delete_contact(id: int, db: Session = Depends(get_db)):
+    return delete_one(Contact, 'idcontact', id, soft=True)
+
+# Salutations
+@router.get("/salutations")
+def get_salutations(db: Session = Depends(get_db)):
+    data = get_all_master(MSalutation, db)
+    return {"salutations": data}
+
+@router.post("/salutations", response_model=SalutationSchema)
+def create_salutation(name: str = Query(...), db: Session = Depends(get_db)):
+    new_obj = MSalutation(salutation_name=name, status_flag=1)
+    db.add(new_obj)
+    db.commit()
+    db.refresh(new_obj)
+    return new_obj
+
+# Departments
+@router.get("/departments")
+def get_departments(db: Session = Depends(get_db)):
+    data = get_all_master(MDepartment, db)
+    return {"departments": data}
+
+@router.post("/departments", response_model=DepartmentSchema)
+def create_department(name: str = Query(...), db: Session = Depends(get_db)):
+    new_obj = MDepartment(department_name=name, status_flag=1)
+    db.add(new_obj)
+    db.commit()
+    db.refresh(new_obj)
+    return new_obj
+
+# Designations
+@router.get("/designations")
+def get_designations(db: Session = Depends(get_db)):
+    data = get_all_master(MDesignation, db)
+    return {"designations": data}
+
+@router.post("/designations", response_model=DesignationSchema)
+def create_designation(name: str = Query(...), db: Session = Depends(get_db)):
+    new_obj = MDesignation(designation_name=name, status_flag=1)
+    db.add(new_obj)
+    db.commit()
+    db.refresh(new_obj)
+    return new_obj
+
+# Candidates
+@router.get("/candidates", response_model=List[CandidateSchema])
+def get_candidates(db: Session = Depends(get_db)):
+    return db.query(Candidate).all()
+
+@router.get("/candidates/{id}", response_model=CandidateSchema)
+def get_candidate(id: int, db: Session = Depends(get_db)):
+    return get_one(Candidate, 'id', id, db)
+
+# Job Descriptions
+@router.get("/job-descriptions", response_model=List[JobDescriptionSchema])
+def get_jds(db: Session = Depends(get_db)):
+    return db.query(JobDescription).all()
+
+@router.post("/job-descriptions", response_model=JobDescriptionSchema)
+def create_jd(data: JobDescriptionBase, db: Session = Depends(get_db)):
+    return create_one(JobDescription, data, db)
+
+@router.get("/job-descriptions/{id}", response_model=JobDescriptionSchema)
+def get_jd(id: int, db: Session = Depends(get_db)):
+    return get_one(JobDescription, 'id', id, db)
+
+# Resume Management
+@router.get("/resume-matches", response_model=List[JDResumeMatchSchema])
+def get_resume_matches(db: Session = Depends(get_db)):
+    return db.query(JDResumeMatch).all()
+
+@router.get("/resume-uploads", response_model=List[ResumeUploadSchema])
+def get_resume_uploads(db: Session = Depends(get_db)):
+    return db.query(ResumeUpload).all()
+
+@router.get("/resume-storage", response_model=List[ResumeStorageSchema])
+def get_resume_storage(db: Session = Depends(get_db)):
+    return db.query(Resume_Storage).all()
+
+# Consolidated Master Data
+@router.get("/all")
+def get_all_master_data(db: Session = Depends(get_db)):
+    """Consolidated endpoint for all master data for the frontend."""
+    # Define a simple helper to get records by model
+    def get_records(model, schema):
+        data = db.query(model).filter(model.status_flag == 1).all()
+        return [schema.model_validate(i) for i in data]
+
+    return {
+        "companies": get_records(MCompany, MCompanySchema),
+        "partners": get_records(MPartner, MPartnerSchema),
+        "industries": get_records(MIndustry, IndustrySchema),
+        "currencies": get_records(MCurrency, CurrencySchema),
+        "timezones": get_records(MTimezone, TimezoneSchema),
+        "salutations": get_records(MSalutation, SalutationSchema),
+        "departments": get_records(MDepartment, DepartmentSchema),
+        "designations": get_records(MDesignation, DesignationSchema),
+        "countries": get_records(MCountry, CountrySchema),
+        "states": get_records(MState, StateSchema),
+        "cities": get_records(MCity, CitySchema),
+        "officeTypes": get_records(MOfficeType, OfficeTypeSchema),
+        "companyTypes": get_records(MCompanyType, CompanyTypeSchema)
+    }
+

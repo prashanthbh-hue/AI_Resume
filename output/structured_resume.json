@@ -1,0 +1,105 @@
+{
+    "name": "Aarav Kulkarni",
+    "position": "Lead Automation & AI Workflow Engineer",
+    "summary": [
+        "Automation and AI workflow engineer with 6+ years of experience building enterprise-grade automations across Power Automate (Cloud/ Desktop), UiPath, Python and API integrations."
+    ],
+    "professional_summary": {
+        "years_of_experience": "6 Years 2 Months",
+        "experience": [
+            {
+                "company": "Aurora Retail Systems (ARS)",
+                "job_role": "Lead Automation & AI Workflow Engineer",
+                "department": "",
+                "duration": "Jan 2024 \u2013 Present",
+                "project_description": [
+                    "\u2022 Lead a team of 6 automation engineers; drive sprint planning, stand-ups, reviews, and retrospectives for predictable delivery.",
+                    "\u2022 Architect and deliver attended/unattended automations using Power Automate and UiPath with standardized logging and governance.",
+                    "\u2022 Own technical design decisions, perform code reviews, and define reusable libraries and solution templates across projects.",
+                    "\u2022 Integrate automations with SAP, SharePoint, Outlook/Teams, and REST APIs; improve reliability with retries and exception frameworks.",
+                    "\u2022 Coordinate release management and environment readiness; ensure secure credential handling and audit-friendly execution."
+                ],
+                "roles_and_responsibilities": [
+                    "\u2022 Lead a team of 6 automation engineers; drive sprint planning, stand-ups, reviews, and retrospectives for predictable delivery.",
+                    "\u2022 Architect and deliver attended/unattended automations using Power Automate and UiPath with standardized logging and governance.",
+                    "\u2022 Own technical design decisions, perform code reviews, and define reusable libraries and solution templates across projects.",
+                    "\u2022 Integrate automations with SAP, SharePoint, Outlook/Teams, and REST APIs; improve reliability with retries and exception frameworks.",
+                    "\u2022 Coordinate release management and environment readiness; ensure secure credential handling and audit-friendly execution."
+                ]
+            },
+            {
+                "company": "Encora Digital Services (Client: FMCG)",
+                "job_role": "Senior RPA Developer",
+                "department": "",
+                "duration": "Sep 2022 \u2013 Dec 2023",
+                "project_description": [
+                    "\u2022 Built cloud+desktop hybrid workflows for finance and approvals; automated reporting and document generation.",
+                    "\u2022 Implemented Python-based data transformation pipelines to reduce manual Excel effort and improve consistency.",
+                    "\u2022 Optimized bots for performance and stability; introduced structured logging, alerting, and runbook documentation."
+                ],
+                "roles_and_responsibilities": [
+                    "\u2022 Built cloud+desktop hybrid workflows for finance and approvals; automated reporting and document generation.",
+                    "\u2022 Implemented Python-based data transformation pipelines to reduce manual Excel effort and improve consistency.",
+                    "\u2022 Optimized bots for performance and stability; introduced structured logging, alerting, and runbook documentation."
+                ]
+            },
+            {
+                "company": "UJR Corporate Solutions Pvt Ltd",
+                "job_role": "RPA Developer",
+                "department": "",
+                "duration": "Jun 2020 \u2013 Aug 2022",
+                "project_description": [
+                    "\u2022 Delivered multiple UiPath automations involving web scraping, OCR, data manipulation, and Excel reporting.",
+                    "\u2022 Managed orchestrator assets, schedules, queues, and deployments; supported production issues and bug fixes.",
+                    "\u2022 Created process documentation (PDD/SDD) and collaborated with SMEs to refine requirements and acceptance criteria."
+                ],
+                "roles_and_responsibilities": [
+                    "\u2022 Delivered multiple UiPath automations involving web scraping, OCR, data manipulation, and Excel reporting.",
+                    "\u2022 Managed orchestrator assets, schedules, queues, and deployments; supported production issues and bug fixes.",
+                    "\u2022 Created process documentation (PDD/SDD) and collaborated with SMEs to refine requirements and acceptance criteria."
+                ]
+            }
+        ]
+    },
+    "skills": [
+        "Power Automate (Cloud & Desktop)",
+        "UiPath Studio / Orchestrator",
+        "Python Automation (Pandas, APIs)",
+        "SQL (MySQL / MS SQL)",
+        "VBA / Advanced Excel",
+        "Automation",
+        "API Integration (REST/JSON)",
+        "AI Builder / Copilot Studio",
+        "SAP GUI & Web Automation",
+        "Logging, Monitoring & Exception Handling",
+        "REFramework / Reusable",
+        "Components",
+        "SharePoint, Outlook, Teams",
+        "Scrum / Agile Delivery"
+    ],
+    "certifications": [
+        "UiPath Certified RPA Associate (Training)",
+        "Microsoft Power Automate (Desktop) \u2013 Advanced",
+        "Power Automate Cloud Flows \u2013 Intermediate"
+    ],
+    "education": [
+        {
+            "degree_name": "B.Tech (Computer Engineering)",
+            "institute_name": "Government College of Engineering, Pune",
+            "university_name": "Not Provided",
+            "passout_year": "2020"
+        },
+        {
+            "degree_name": "Class XII (State Board, English)",
+            "institute_name": "Maharashtra Board",
+            "university_name": "CBSE",
+            "passout_year": "2015"
+        },
+        {
+            "degree_name": "Class X (CBSE, English)",
+            "institute_name": "CBSE",
+            "university_name": "Not Provided",
+            "passout_year": "2013"
+        }
+    ]
+}

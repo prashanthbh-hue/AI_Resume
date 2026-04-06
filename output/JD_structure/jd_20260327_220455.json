@@ -1,0 +1,27 @@
+{
+    "company_name": "RSM US LLP",
+    "domain": [
+        "Finance",
+        "Healthcare"
+    ],
+    "position": "Supervisor \u2013 Data & Analytics Business Intelligence",
+    "years_of_experience": "7.6+ years",
+    "number_of_resources": null,
+    "number_of_openings": "",
+    "office_location": "Hyderabad, India",
+    "Employment_Type": "",
+    "budget": "",
+    "engagement_type": "",
+    "duration": "",
+    "mode_of_engagement": "",
+    "education": [],
+    "good_skills": [
+        "Snowflake",
+        "ETL/ELT Pipeline Architecture & Data Modelling",
+        "Azure",
+        "Database Management",
+        "Data Quality & Governance Frameworks",
+        "DBT"
+    ],
+    "additional_skills": []
+}

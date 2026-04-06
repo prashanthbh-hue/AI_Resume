@@ -1,0 +1,2 @@
+uvicorn app.main:app --reload
+cd .\Harsh\harsh_env\Scripts\ 

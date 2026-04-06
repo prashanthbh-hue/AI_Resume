@@ -1,0 +1,27 @@
+{
+    "company_name": "",
+    "domain": "",
+    "position": "Lead Data Scientist",
+    "years_of_experience": null,
+    "number_of_resources": null,
+    "number_of_openings": "",
+    "office_location": "",
+    "Employment_Type": "",
+    "budget": "",
+    "engagement_type": "",
+    "duration": "",
+    "mode_of_engagement": "",
+    "education": [
+        "Computer Science",
+        "Data Science",
+        "Mathematics"
+    ],
+    "good_skills": [
+        "R",
+        "Python",
+        "MATLAB",
+        "SQL",
+        "NoSQL databases"
+    ],
+    "additional_skills": []
+}
