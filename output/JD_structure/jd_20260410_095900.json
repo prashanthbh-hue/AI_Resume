@@ -1,0 +1,27 @@
+{
+    "company_name": "Not Mentioned",
+    "job_title": "Full-Stack AI Engineer",
+    "employment_type": "contract",
+    "years_of_experience": "5\u201310",
+    "number_of_resources": "2",
+    "number_of_openings": "2",
+    "location": "Hyderabad, India",
+    "min_budget_lpa": "Not Mentioned",
+    "max_budget_lpa": "Not Mentioned",
+    "work_arrangement": "onsite",
+    "education": "Not Mentioned",
+    "good_skills": [
+        "API creation and integration",
+        "front-end development (React, Next.js)",
+        "PySpark, ETL, AWS services"
+    ],
+    "additional_skills": [],
+    "department": "Not Mentioned",
+    "core_skills": [
+        "front-end development (React, Next.js)",
+        "API creation and integration",
+        "PySpark, ETL, AWS services"
+    ],
+    "status": "active",
+    "expiry_date": "Not Mentioned"
+}

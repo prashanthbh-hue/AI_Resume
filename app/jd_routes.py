@@ -5,7 +5,7 @@ from typing import Optional, List
 from pydantic import BaseModel
 
 from database.models.db import get_db
-from database.model_all import JobDescription, User
+from database.model_all import JobDescription, User, MCompany
 from app.auth.JWT import get_current_user # Assumed location based on previous context
 
 router = APIRouter()
@@ -38,8 +38,9 @@ async def upload_jd(
         new_jd = JobDescription(
             jd=text,
             status="UPLOADED",
-            created_time=datetime.datetime.utcnow(),
-            user_id=current_user.id
+            created_on=datetime.datetime.utcnow(),
+            user_id=current_user.id,
+            idm_company=1 # Default or you might want to look this up
         )
 
         db.add(new_jd)
@@ -50,7 +51,7 @@ async def upload_jd(
         # For now, we just return the JD ID and the raw text
         return {
             "message": "JD uploaded successfully",
-            "jd_id": new_jd.id,
+            "jd_id": new_jd.idjob_description,
             "text": text[:500] # Return preview
         }
 
@@ -63,22 +64,27 @@ async def finalize_jd(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    job = db.query(JobDescription).filter(JobDescription.id == payload.jd_id).first()
+    job = db.query(JobDescription).filter(JobDescription.idjob_description == payload.jd_id).first()
     
     if not job:
         raise HTTPException(status_code=404, detail="JD not found")
 
     job.position = payload.job_title
-    job.company_name = payload.company
-    job.location = payload.location
+    
+    # lookup company ID if possible
+    master_comp = db.query(MCompany).filter(MCompany.company_name == payload.company).first()
+    if master_comp:
+        job.idm_company = master_comp.id_mcompany
+    
     job.employment_type = payload.employment_type
     job.status = payload.status
     job.work_mode = payload.work_mode
     job.years_of_experience = payload.experience_required
     job.education = payload.education
     job.jd = payload.core_skills 
-    job.updated_time = datetime.datetime.utcnow()
+    job.updated_on = datetime.datetime.utcnow()
     job.user_id = current_user.id
 
     db.commit()
+
     return {"message": "JD finalized and saved successfully", "id": job.id}

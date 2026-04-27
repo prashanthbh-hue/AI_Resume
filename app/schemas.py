@@ -77,7 +77,7 @@ class OfficeSchema(BaseModel):
     id_country: Optional[int]
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 class OfficeSchema(OfficeBase, AuditBase):
     id: int
     entity_type: EntityType
@@ -192,3 +192,35 @@ class PartnerSchema(PartnerBase, AuditBase):
     id: int
     class Config:
         from_attributes = True
+#jd
+class JobDescriptionBase(BaseModel):
+    idm_company: int
+    id_department: Optional[int] = None
+    id_currency: Optional[int] = None
+
+    position: Optional[str] = None
+    years_of_experience: Optional[str] = None
+    work_mode: Optional[str] = None
+    employment_type: Optional[str] = None
+
+    min_budget_lpa: Optional[float] = None
+    max_budget_lpa: Optional[float] = None
+
+    jd: Optional[str] = None
+    jd_file_path: Optional[str] = None
+
+    status: Optional[str] = None
+    education: Optional[str] = None
+    active_till_date: Optional[datetime] = None
+class JobDescriptionCreate(JobDescriptionBase):
+    user_id: Optional[int] = None
+class JobDescriptionSchema(JobDescriptionBase, AuditBase):
+    idjob_description: int
+
+    class Config:
+        from_attributes = True
+        from_attributes = True
+class JobDescriptionResponse(JobDescriptionSchema):
+    company_name: Optional[str] = None
+    department_name: Optional[str] = None
+    currency_code: Optional[str] = None

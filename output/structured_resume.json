@@ -1,105 +1,107 @@
 {
-    "name": "Aarav Kulkarni",
-    "position": "Lead Automation & AI Workflow Engineer",
+    "name": "SantiReddyS",
+    "skills_set": [
+        "TOSCA, Mainframe, DEX"
+    ],
     "summary": [
-        "Automation and AI workflow engineer with 6+ years of experience building enterprise-grade automations across Power Automate (Cloud/ Desktop), UiPath, Python and API integrations."
+        "To be committed and perform at the highest level of potential, satisfaction and subsequently making success a Habit in the challenging environment where I can learn acquire domain knowledge and effectively utilize my",
+        "Having Overall 7 years of Professional experience in ToscaAutomation usingTricentisTOSCATesting.",
+        "Having a GoodKnowledge onTosca Command.",
+        "Hands on experience in Main frametesting.",
+        "Automation framework design and implementation according to project structure",
+        "Extensively worked on SystemTesting in WindowsApplications and WebApplications",
+        "Good experience on installation of TOSCA automation tool on several machines.",
+        "Well acquainted with Software Development LifeCycle(SDLC)and STLC.",
+        "Expert in working Testing Methodologies Agile",
+        "Accurately defining and execution of testplanning activities, incorporating test approach,risk analysis, estimation and resource utilization.",
+        "Extensive experience in preparing TOSCA TestScripts and TestCases for Automated testing for WebApplications and Client-Server Applications.",
+        "Developed Regression suite and SanityScript susingTOSCA AutomationTool",
+        "Created ReusableTest Blocks for frequently used functionalities and ImplementedTCDapproachinTOSCA Automation Tool",
+        "Execution of testscripts using Executionlists in TOSCA AutomationTool",
+        "Good work experience in Functional, Service, Integration, Regression, System, Database, Adhoc, Smoke, UAT, GUI Testing and Performance.",
+        "Having very good knowledge on SQL server and ability to write SQL queries.",
+        "Experience in creating and developing strategicTestplans, TestCases, TestScripts and generating TestReports for both Manual and Automated tests",
+        "Ensuring Project test environment, test data and access are available for test execution.",
+        "Ongoing management of all testing activities in a project lifecycle, including defect management, progress reporting and issue and risk escalation.",
+        "Experienced in Manualfunctional testing-Requirement analysis, Testcasedesign, Testcaseplanning, Testcase execution and Defect management.",
+        "Involved in signing off the build to the production environment.",
+        "Good Track record of producing High qualityresults while underPressure"
     ],
     "professional_summary": {
-        "years_of_experience": "6 Years 2 Months",
+        "years_of_experience": "7",
         "experience": [
             {
-                "company": "Aurora Retail Systems (ARS)",
-                "job_role": "Lead Automation & AI Workflow Engineer",
+                "company": "KOCH Business Solutions India",
+                "job_role": "Tosca Senior Automation Engineer",
                 "department": "",
-                "duration": "Jan 2024 \u2013 Present",
+                "duration": "June 2025 to Nov 2025",
+                "project_description": [],
+                "roles_and_responsibilities": []
+            },
+            {
+                "company": "ADI Staffing and Consulting",
+                "job_role": "Automation Test Engineer",
+                "department": "",
+                "duration": "12 Jan 2023 \u2013 May 2025",
                 "project_description": [
-                    "\u2022 Lead a team of 6 automation engineers; drive sprint planning, stand-ups, reviews, and retrospectives for predictable delivery.",
-                    "\u2022 Architect and deliver attended/unattended automations using Power Automate and UiPath with standardized logging and governance.",
-                    "\u2022 Own technical design decisions, perform code reviews, and define reusable libraries and solution templates across projects.",
-                    "\u2022 Integrate automations with SAP, SharePoint, Outlook/Teams, and REST APIs; improve reliability with retries and exception frameworks.",
-                    "\u2022 Coordinate release management and environment readiness; ensure secure credential handling and audit-friendly execution."
+                    "Touch Point Suite simplifies teller and branch operations. It enables users to perform monetary transactions, administer and manage cash and vault drawers, leverage cash dispensers and other peripheral devices like cash checkscanner, secured printer etc. perform administrative tasks for managing the teller system and staff, and report on all teller- and cash related activities."
                 ],
                 "roles_and_responsibilities": [
-                    "\u2022 Lead a team of 6 automation engineers; drive sprint planning, stand-ups, reviews, and retrospectives for predictable delivery.",
-                    "\u2022 Architect and deliver attended/unattended automations using Power Automate and UiPath with standardized logging and governance.",
-                    "\u2022 Own technical design decisions, perform code reviews, and define reusable libraries and solution templates across projects.",
-                    "\u2022 Integrate automations with SAP, SharePoint, Outlook/Teams, and REST APIs; improve reliability with retries and exception frameworks.",
-                    "\u2022 Coordinate release management and environment readiness; ensure secure credential handling and audit-friendly execution."
+                    "Analyzing all phases of SDLC (analysis, design, development, testing and deployment) and highly competent in gathering user requirements and converting them into software requirement specifications using UML, Design Patterns, Object Oriented Methodologies.",
+                    "Performing mainframe Testing involves Functional testing, performance testing, security testing and regression testing.",
+                    "DevelopautomatetoolsforMainframetestingforaccuracyandconsistency.",
+                    "working in Agile Scrum Development Methodology, participating in Daily Scrum meetings, Sprint planning and estimationofthetasksfortheuserstories,participatedinretrospectiveandpresentingliveUATdemoatendofthe sprint.",
+                    "Lead, guide and monitor the analysis, design, implementation and execution of the test scenarios, test cases and test suites.",
+                    "UtilizedJiraasdefecttrackingtoolontheproject.",
+                    "Developed,executed,andmaintainedAutomationTOSCAtestscriptswithinSprintduration.",
+                    "Mapping requirements & providing them best solutions involving evaluation & definition of scope of project and finalization of project requirements using TOSCA.",
+                    "ExperienceinDesigneeandDevelopmentofmultipleprojectswithTOSCA.",
+                    "InvolvinginplanningandimplementationofTOSCA14.0Upgrade.",
+                    "Created various Salesforce Reports (summary reports, matrix reports, pie charts, dashboards, and graphics) and Report Folders to assist managers to better utilize Sales force Saas sales tool and configured various Reports and for different user profiles based on the need in the organization.",
+                    "Involving indefectsfixingUsingTOSCA,AutomatedTest-DrivenDevelopmentimplementation(ATDD).",
+                    "WorkedonAutomationFrameworkusingTOSCAandTestingforAutomationofUItestscenarios.",
+                    "MaintainandmanagetestdatawithintoscaforSAPtesting.",
+                    "ConfigurationofSalesforceapplicationwithTosca.",
+                    "Preparationoftestdatainsalesforceenvironmentandscanningsalesforceapplication.",
+                    "CreationoftestcasesandParameterizeTestdatatorunwithvariousinputs.",
+                    "BuildreusableLibrariesandTeststep.",
+                    "Adopting acontinuoustesting approachis benefit for salesforce applications which ensures thattesting is integrated into the development process, allowing quick feedback and early detection of issues."
                 ]
             },
             {
-                "company": "Encora Digital Services (Client: FMCG)",
-                "job_role": "Senior RPA Developer",
+                "company": "Deloitte India",
+                "job_role": "TOSCA AUTOMATION ENGINEER",
                 "department": "",
-                "duration": "Sep 2022 \u2013 Dec 2023",
-                "project_description": [
-                    "\u2022 Built cloud+desktop hybrid workflows for finance and approvals; automated reporting and document generation.",
-                    "\u2022 Implemented Python-based data transformation pipelines to reduce manual Excel effort and improve consistency.",
-                    "\u2022 Optimized bots for performance and stability; introduced structured logging, alerting, and runbook documentation."
-                ],
-                "roles_and_responsibilities": [
-                    "\u2022 Built cloud+desktop hybrid workflows for finance and approvals; automated reporting and document generation.",
-                    "\u2022 Implemented Python-based data transformation pipelines to reduce manual Excel effort and improve consistency.",
-                    "\u2022 Optimized bots for performance and stability; introduced structured logging, alerting, and runbook documentation."
-                ]
+                "duration": "26 April 2021\u201323 Dec 2022",
+                "project_description": [],
+                "roles_and_responsibilities": []
             },
             {
-                "company": "UJR Corporate Solutions Pvt Ltd",
-                "job_role": "RPA Developer",
+                "company": "Nusecond Technologies",
+                "job_role": "Associate Engineer",
                 "department": "",
-                "duration": "Jun 2020 \u2013 Aug 2022",
-                "project_description": [
-                    "\u2022 Delivered multiple UiPath automations involving web scraping, OCR, data manipulation, and Excel reporting.",
-                    "\u2022 Managed orchestrator assets, schedules, queues, and deployments; supported production issues and bug fixes.",
-                    "\u2022 Created process documentation (PDD/SDD) and collaborated with SMEs to refine requirements and acceptance criteria."
-                ],
-                "roles_and_responsibilities": [
-                    "\u2022 Delivered multiple UiPath automations involving web scraping, OCR, data manipulation, and Excel reporting.",
-                    "\u2022 Managed orchestrator assets, schedules, queues, and deployments; supported production issues and bug fixes.",
-                    "\u2022 Created process documentation (PDD/SDD) and collaborated with SMEs to refine requirements and acceptance criteria."
-                ]
+                "duration": "Jan 2019\u2013Mar 2021",
+                "project_description": [],
+                "roles_and_responsibilities": []
             }
         ]
     },
     "skills": [
-        "Power Automate (Cloud & Desktop)",
-        "UiPath Studio / Orchestrator",
-        "Python Automation (Pandas, APIs)",
-        "SQL (MySQL / MS SQL)",
-        "VBA / Advanced Excel",
-        "Automation",
-        "API Integration (REST/JSON)",
-        "AI Builder / Copilot Studio",
-        "SAP GUI & Web Automation",
-        "Logging, Monitoring & Exception Handling",
-        "REFramework / Reusable",
-        "Components",
-        "SharePoint, Outlook, Teams",
-        "Scrum / Agile Delivery"
+        "OperatingSystem :UNIX,Windows family.",
+        "Database : SQL,Oracle",
+        "Frameworks :BDD,TestNG,Cucumber.",
+        "Tools :Postman ,Git",
+        "DefectManagementTool :JIRA.",
+        "Testing Methodologies :Agile & Waterfall"
     ],
-    "certifications": [
-        "UiPath Certified RPA Associate (Training)",
-        "Microsoft Power Automate (Desktop) \u2013 Advanced",
-        "Power Automate Cloud Flows \u2013 Intermediate"
-    ],
+    "certifications": [],
     "education": [
         {
-            "degree_name": "B.Tech (Computer Engineering)",
-            "institute_name": "Government College of Engineering, Pune",
-            "university_name": "Not Provided",
-            "passout_year": "2020"
-        },
-        {
-            "degree_name": "Class XII (State Board, English)",
-            "institute_name": "Maharashtra Board",
-            "university_name": "CBSE",
-            "passout_year": "2015"
-        },
-        {
-            "degree_name": "Class X (CBSE, English)",
-            "institute_name": "CBSE",
-            "university_name": "Not Provided",
-            "passout_year": "2013"
+            "degree_name": "Bachelor of Technology",
+            "institute_name": "SRMUniversity",
+            "university_name": "Chennai",
+            "passout_year": "Not Provided",
+            "Percentage/cgpa": "Not Provided"
         }
     ]
 }

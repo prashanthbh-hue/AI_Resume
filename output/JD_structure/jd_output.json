@@ -1,30 +1,20 @@
 {
-    "company_name": "Zeiss",
-    "domain": ".NET Backend Developer (Azure)",
-    "position": ".NET Backend Developer (Azure)",
-    "years_of_experience": "5 to 9 Years",
-    "number_of_resources": null,
-    "number_of_openings": "",
-    "office_location": "Bangalore",
-    "Employment_Type": "Full-time / Permanent",
-    "budget": "24lpa (max)",
-    "engagement_type": "Hybrid",
-    "duration": "",
-    "mode_of_engagement": "",
-    "education": [
-        "5 to 9 Years"
-    ],
-    "good_skills": [
-        "Proficiency in ASP.NET Core, Entity Framework Core, Web API, and LINQ",
-        "Strong experience working with Microsoft Azure cloud services",
-        "Hands-on experience with Azure DevOps, CI/CD pipelines, and Git",
-        "Good understanding of SQL Server or other relational databases",
-        "Solid knowledge of RESTful API design and integration",
-        "Familiarity with asynchronous programming, dependency injection, and clean architecture principles"
-    ],
-    "additional_skills": [
-        "Knowledge of microservices architecture",
-        "Exposure to message queues such as Azure Service Bus or RabbitMQ",
-        "Experience with monitoring and logging tools (e.g., Azure Monitor, Application Insights)"
-    ]
+    "company_name": "Not specified",
+    "job_title": "Azure Databricks/dbt Data Engineer",
+    "employment_type": "Full-time",
+    "years_of_experience": "5-10",
+    "number_of_resources": "Not specified",
+    "number_of_openings": "Not specified",
+    "location": "Not specified",
+    "min_budget_lpa": "Not specified",
+    "max_budget_lpa": "Not specified",
+    "work_arrangement": "Not specified",
+    "education": "Bachelor's degree or higher in Computer Science, Engineering, or related field; Certification in Databricks (good to have)",
+    "skills": "Expert-level Azure Databricks, PySpark, Spark SQL, Airflow and dbt, Strong Python and SQL skills, Git/GitHub, CI/CD, data modeling (Kimball methodology), Unity Catalog, Experience with creation of packages and working with SDK",
+    "department": "Analytics",
+    "good_skills": [],
+    "additional_skills": [],
+    "core_skills": [],
+    "status": "active",
+    "expiry_date": "Not Mentioned"
 }

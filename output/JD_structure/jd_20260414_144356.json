@@ -1,0 +1,36 @@
+{
+    "company_name": "Not Mentioned",
+    "job_title": "Not Mentioned",
+    "employment_type": "Full-time",
+    "years_of_experience": "10+ years",
+    "number_of_resources": "Not Mentioned",
+    "number_of_openings": "Not Mentioned",
+    "location": "Not Mentioned",
+    "min_budget_lpa": "Not Mentioned",
+    "max_budget_lpa": "Not Mentioned",
+    "work_arrangement": "Remote",
+    "education": "Bachelor's Degree in Computer Science",
+    "good_skills": [
+        "Java",
+        "Python",
+        "Cloud AI"
+    ],
+    "additional_skills": [
+        "Workflow Automation",
+        "Git",
+        "CI/CD",
+        "Healthcare Domain Knowledge"
+    ],
+    "department": "IT Department",
+    "core_skills": [
+        "CI/CD",
+        "Healthcare Domain Knowledge",
+        "Java",
+        "Git",
+        "Python",
+        "Cloud AI",
+        "Workflow Automation"
+    ],
+    "status": "active",
+    "expiry_date": "Not Mentioned"
+}

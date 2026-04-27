@@ -1,20 +1,36 @@
+from decimal import Decimal
 import json
 import os
 import traceback
 import re
+import numpy as np
+import requests
 from datetime import datetime
 from typing import Optional, List, Dict
-from fastapi import FastAPI, File, UploadFile, HTTPException, Form, Depends, Header
+from fastapi import FastAPI, File, UploadFile, HTTPException, Form, Depends, Header, Body, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, FileResponse
-from pydantic import BaseModel
+from fastapi.responses import JSONResponse, FileResponse, RedirectResponse
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import Column, Integer, String, DateTime, func, inspect, text
 from sqlalchemy.orm import Session
 from database.model_all import (
     Company, Partner, Office, Contact, User,
-    Candidate, JobDescription, JDResumeMatch, ResumeUpload, Resume_Storage
+    Candidate, JobDescription, JDResumeMatch, ResumeUpload, Resume_Storage,MCandidateSource,
+    MOfficeType, MCountry, MState, MCity, MCompany,MUser,CV,JdCandidateMapping,MSkill, PartnerJDPublish,MEducation
 )
-# Backward compatibility aliases for legacy code in main.py
+from src.export_to_pdf import create_kpmg_template_pdf
+from openai import OpenAI
+from dotenv import  load_dotenv
+import os 
+load_dotenv()
+
+API_KEY = os.getenv("LLM_API_KEY")
+MODEL_NAME = os.getenv("MODEL_NAME", "openai/gpt-4o-mini")
+Embedding_model = os.getenv("EMBEDDING_MODEL","openai/text-embedding-3-large")
+
+client = OpenAI(api_key=API_KEY,base_url="https://openrouter.ai/api/v1")
+
+
 Customer = Company
 CustomerOffice = Office
 CustomerContact = Contact
@@ -39,19 +55,32 @@ from src.export_to_pdf import create_kpmg_template_pdf
 from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
 from utils.email_utils import send_email_notification
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
 
 from dateutil import parser
 from datetime import date
 def templet(company: str = "KPMG"):
     return company.strip().upper()
 
-
-llm = OllamaLLM(model="llama3.1", temperature=0.0)
+llm = OllamaLLM(model="mistral:latest", temperature=0.0,num_ctx=8192)
 embeddings = SentenceTransformer("all-MiniLM-L6-V2")
 
-from fastapi.responses import JSONResponse, FileResponse, RedirectResponse
+
 
 app = FastAPI()
+
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request, exc):
+    print(f"❌ Validation Error: {exc.errors()}")
+    print(f"❌ Body: {await request.body()}")
+    return JSONResponse(
+        status_code=422,
+        content={"detail": exc.errors(), "body": str(await request.body())},
+    )
 
 @app.get("/")
 def read_root():
@@ -62,17 +91,7 @@ from app.model_all_routes import router as model_all_router
 app.include_router(model_all_router, prefix="/api")
 init_db()
 
-
-def ensure_column_exists(engine, table_name, column_name, sql_type):
-    inspector = inspect(engine)
-    try:
-        columns = inspector.get_columns(table_name)
-        if not any(col["name"] == column_name for col in columns):
-            with engine.begin() as conn:
-                conn.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {sql_type} NULL"))
-            print(f"✅ Added missing column '{column_name}' to '{table_name}'")
-    except Exception as e:
-        print(f"⚠️ Could not ensure column '{column_name}' exists in '{table_name}': {e}")
+ 
 
 class OfficeCreate(BaseModel):
     office_name: Optional[str] = None
@@ -86,7 +105,6 @@ class OfficeCreate(BaseModel):
 class ContactCreate(BaseModel):
     salutation: Optional[str] = None
     full_name: Optional[str] = "Unknown Contact"
-    designation: Optional[str] = None
     office_email: Optional[str] = None
     personal_email: Optional[str] = None
     email: Optional[str] = None
@@ -256,11 +274,40 @@ def create_customer(
         db.flush()
 
         for office in data.offices:
-            db.add(CustomerOffice(
-                customer_id=new_customer.id,
-                company_name=data.company_name,
-                **office.dict()
-            ))
+            # Map names to IDs
+            office_data = {
+                "idcompany": new_customer.id,
+                "office_name": office.office_name,
+                "address": office.address,
+                "pincode": office.pincode,
+                "status_flag": 1
+            }
+            
+            # Look up office type ID
+            if office.office_type:
+                otype = db.query(MOfficeType).filter(MOfficeType.office_type_name == office.office_type).first()
+                if otype:
+                    office_data["id_office_type"] = otype.id_office_type
+            
+            # Look up country ID
+            if office.country:
+                country = db.query(MCountry).filter(MCountry.country_name == office.country).first()
+                if country:
+                    office_data["id_country"] = country.id_country
+            
+            # Look up state ID
+            if office.state:
+                state = db.query(MState).filter(MState.state_name == office.state).first()
+                if state:
+                    office_data["id_state"] = state.id_state
+            
+            # Look up city ID
+            if office.city:
+                city = db.query(MCity).filter(MCity.city_name == office.city).first()
+                if city:
+                    office_data["id_city"] = city.id_city
+            
+            db.add(CustomerOffice(**office_data))
 
         for contact in data.contacts:
             db.add(CustomerContact(
@@ -272,6 +319,8 @@ def create_customer(
         db.commit()
         db.refresh(new_customer)
         return {"status": "success", "customer_id": new_customer.id}
+    except HTTPException:
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))
@@ -288,11 +337,40 @@ def add_office_to_customer(
         if not customer:
             raise HTTPException(status_code=404, detail="Customer not found")
         
-        new_office = CustomerOffice(
-            customer_id=customer_id,
-            company_name=customer.company_name,
-            **office.dict()
-        )
+        # Map names to IDs
+        office_data = {
+            "idcompany": customer_id,
+            "office_name": office.office_name,
+            "address": office.address,
+            "pincode": office.pincode,
+            "status_flag": 1
+        }
+        
+        # Look up office type ID
+        if office.office_type:
+            otype = db.query(MOfficeType).filter(MOfficeType.office_type_name == office.office_type).first()
+            if otype:
+                office_data["id_office_type"] = otype.id_office_type
+        
+        # Look up country ID
+        if office.country:
+            country = db.query(MCountry).filter(MCountry.country_name == office.country).first()
+            if country:
+                office_data["id_country"] = country.id_country
+        
+        # Look up state ID
+        if office.state:
+            state = db.query(MState).filter(MState.state_name == office.state).first()
+            if state:
+                office_data["id_state"] = state.id_state
+        
+        # Look up city ID
+        if office.city:
+            city = db.query(MCity).filter(MCity.city_name == office.city).first()
+            if city:
+                office_data["id_city"] = city.id_city
+        
+        new_office = CustomerOffice(**office_data)
         db.add(new_office)
         db.commit()
         db.refresh(new_office)
@@ -374,11 +452,40 @@ def create_partner(
         db.flush()
 
         for office in data.offices:
-            db.add(PartnerOffice(
-                partner_id=new_partner.id,
-                partner_name=data.partner_name,
-                **office.dict()
-            ))
+            # Map names to IDs
+            office_data = {
+                "idpartner": new_partner.id,
+                "office_name": office.office_name,
+                "address": office.address,
+                "pincode": office.pincode,
+                "status_flag": 1
+            }
+            
+            # Look up office type ID
+            if office.office_type:
+                otype = db.query(MOfficeType).filter(MOfficeType.office_type_name == office.office_type).first()
+                if otype:
+                    office_data["id_office_type"] = otype.id_office_type
+            
+            # Look up country ID
+            if office.country:
+                country = db.query(MCountry).filter(MCountry.country_name == office.country).first()
+                if country:
+                    office_data["id_country"] = country.id_country
+            
+            # Look up state ID
+            if office.state:
+                state = db.query(MState).filter(MState.state_name == office.state).first()
+                if state:
+                    office_data["id_state"] = state.id_state
+            
+            # Look up city ID
+            if office.city:
+                city = db.query(MCity).filter(MCity.city_name == office.city).first()
+                if city:
+                    office_data["id_city"] = city.id_city
+            
+            db.add(PartnerOffice(**office_data))
 
         for contact in data.contacts:
             db.add(PartnerContact(
@@ -530,23 +637,7 @@ def find_empty_fields(data, parent_key=""):
  
     return empty_fields
 
-def calculate_skill_match(jd_text, resume_skills):
- 
-    # Example: extract JD skills (simple split)
-    jd_words = jd_text.lower().replace(",", " ").split()
- 
-    jd_skills = list(set(jd_words))
- 
-    resume_skills = [skill.lower() for skill in resume_skills]
- 
-    matched_skills = set(jd_skills) & set(resume_skills)
- 
-    if len(jd_skills) == 0:
-        return 0
- 
-    score = (len(matched_skills) / len(jd_skills)) * 100
- 
-    return round(score, 2)
+
 
 
 def require_role(required_role: str):
@@ -609,7 +700,6 @@ You are an AI that extracts structured information from a resume.
 
 Return ONLY JSON with these fields:
 - name
-- position
 - experience
 
 If a field is missing, return "Not Found".
@@ -618,7 +708,6 @@ Do not return any extra keys.
 Example output:
 {{
   "name": "John Doe",
-  "position": "Data Scientist",
   "experience": "5 years"
 }}
 
@@ -634,11 +723,10 @@ Resume:
             raise ValueError("LLM did not return a JSON object")
     except Exception:
         print("Invalid JSON from LLM:", response_text)
-        response = {"name": "Not Found", "position": "Not Found", "experience": "Not Found"}
+        response = {"name": "Not Found", "experience": "Not Found"}
 
     candidate = Candidate(
         candidate_name=response.get("name", "Not Found"),
-        position=response.get("position", "Not Found"),
         experience=response.get("experience", "Not Found"),
         score=score2,
         extracted_on=datetime.now(),
@@ -650,408 +738,446 @@ Resume:
     db.refresh(candidate)
     return candidate
 
-def extract_field_jd(jd_text: str, status=None, active_till_date=None):
-    jd_prompt = f"""
-        You are an AI that extracts structured information from Job Descriptions.
- 
-        Return ONLY valid JSON (no explanation, no text outside JSON).
- 
-        Fields:
-        - company_name
-        - number_of_openings
-        - domain
-        - position
-        - Employment_Type
-        - years_of_experience
-        - number_of_resources
-        - number_of_openings
-        - office_location
-        - budget
-        - engagement_type
-        - duration
-        - mode_of_engagement
-        - education
-        - good_skills
-        - additional_skills
- 
-        Rules:
-        - If missing:
-        - string → "Not Found"
-        - list → []
-        - number → null
-        
-        # Education
-        - Extract degree names like Bachelor's, Master's, PhD if present
-        - avoid hallucination and ground truth
-        - dont add extra information, only add what present in the resume
-        - take entire paragraph,sentece. or featch till another section come
-        - dont add personal information,languages,address,date of birth,gender,father name,nationality
- 
-        # Experience
-        - Extract years of experience and map it to years_of_experience
-        - Example: "3–5 years of experience" → "3–5 years"
- 
-        # Skills
-        - avoid hallucination and ground truth
-        - dont add extra information, only add what present in the resume
-        - take entire paragraph,sentece. or featch till another section come
- 
- 
-        # Skill classification
-        - good_skills = skills from "Required Skills" section
-        - additional_skills = only if explicitly mentioned as "preferred" or "nice-to-have"
-        - Do NOT duplicate skills between good_skills and additional_skills
-        - If none → return []
- 
-        JSON format:
-        {{
-        "company_name":"",
-        "domain": "",
-        "position": "",
-        "years_of_experience": "",
-        "number_of_resources": null,
-        "number_of_openings":"",
-        "office_location":"",
-        "Employment_Type":"",
-        "budget": "",
-        "engagement_type": "",
-        "duration": "",
-        "mode_of_engagement": "",
-        "education": [],
-        "good_skills": [],
-        "additional_skills": []
-        }}
- 
-        Job Description:
-        {jd_text}
-        """
- 
-    response = llm.invoke(jd_prompt)
-    response_text = response.content if hasattr(response, "content") else str(response)
-    response_text = response_text.strip()
-   
-    if "```" in response_text:
-        response_text = response_text.split("```")[-2].strip()
- 
+def extract_field_jd(jd_text, status=None, active_till_date=None):
+    prompt = f"""
+You are an expert Job Description (JD) information extraction system.
+
+Your task is to extract structured information from a Job Description (JD) text.
+
+Return ONLY valid JSON. Do NOT include explanations, comments, or extra text.
+
+----------------------------------
+FIELDS TO EXTRACT
+----------------------------------
+company_name
+job_title
+employment_type
+years_of_experience
+number_of_resources
+number_of_openings
+location
+min_budget_lpa
+max_budget_lpa
+work_arrangement
+education
+skills
+department
+
+----------------------------------
+EXTRACTION RULES
+----------------------------------
+
+1. GENERAL:
+- Extract accurate and complete information from the JD.
+- If a field is missing, return null.
+- Do NOT hallucinate or assume values.
+
+2. COMPANY NAME:
+- Extract the hiring company name.
+- Ignore consultancy/recruiter names unless explicitly stated as the company.
+
+3. JOB TITLE:
+- Extract the exact role title.
+
+4. EMPLOYMENT TYPE:
+- Examples: Full-time, Contract, Part-time, Internship, Freelance.
+
+5. YEARS OF EXPERIENCE:
+- Extract as a string (e.g., "3-5 years", "5+ years").
+
+6. NUMBER OF RESOURCES / OPENINGS:
+- Extract numeric values if available.
+- If not mentioned, return null.
+
+7. LOCATION:
+- Extract city, state, or country.
+- If multiple, return as comma-separated string.
+
+8. BUDGET (IMPORTANT):
+- Extract salary only if clearly mentioned.
+- Convert into LPA (Lakhs Per Annum).
+- Example:
+  - "10-15 LPA" → min_budget_lpa: 10, max_budget_lpa: 15
+  - "$120k" → convert approximately if possible, otherwise null
+- If unclear, return null.
+
+9. WORK ARRANGEMENT:
+- Remote / Hybrid / Onsite
+
+10. EDUCATION:
+- Extract degrees like B.Tech, M.Tech, MBA, etc.
+
+11. SKILLS (VERY IMPORTANT):
+- Extract ONLY technical and professional skills.
+- DO NOT include soft skills.
+- Extract from sections like:
+  - "Required Skills"
+  - "Technical Skills"
+  - "Key Skills"
+  - "Responsibilities" (if skills appear)
+- Return as a LIST of clean skill names.
+- Remove duplicates.
+
+12. DEPARTMENT:
+- Examples: Engineering, Data Science, HR, Finance, Marketing.
+
+----------------------------------
+STRICT OUTPUT FORMAT
+----------------------------------
+
+Return ONLY this JSON structure:
+
+{
+  "company_name": "",
+  "job_title": "",
+  "employment_type": "",
+  "years_of_experience": "",
+  "number_of_resources": null,
+  "number_of_openings": null,
+  "location": "",
+  "min_budget_lpa": null,
+  "max_budget_lpa": null,
+  "work_arrangement": "",
+  "education": "",
+  "skills": [],
+  "department": ""
+}
+
+----------------------------------
+INPUT JD:
+----------------------------------
+{jd_text}
+"""
+    response = llm.invoke(prompt)
     try:
-        parsed = json.loads(response_text)
- 
-        structured_folder = os.path.join(OUTPUT_FOLDER, "JD_structure")
-        os.makedirs(structured_folder, exist_ok=True)
- 
-        file_name = f"jd_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
-        file_path = os.path.join(structured_folder, file_name)
- 
-        with open(file_path, "w", encoding="utf-8") as f:
-            json.dump(parsed, f, indent=4)
- 
-    except Exception:
-        print("❌ LLM returned invalid JSON:", response_text)
- 
-        parsed = {
-            "company_name": "Not Found",
-            "domain": "Not Found",
-            "position": "Not Found",
-            "years_of_experience": "Not Found",
-            "number_of_resources": None,
-            "budget": "Not Found",
-            "engagement_type": "Not Found",
-            "duration": "Not Found",
-            "mode_of_engagement": "Not Found",
-            "timezones": "Not Found",
-            "created_at": None,
-            "updated_at": None,
-            "education": [],
-            "good_skills": [],
-            "additional_skills": []
-        }
- 
-    return parsed
-
-
-@app.post("/compare_input_resume_with_jd")
-async def compare_output_resume_with_jd(
-    file: UploadFile = File(...),
-    jd_text: str = Form(...),
-    jd_file: Optional[UploadFile] = File(None),
-    location: Optional[str] = Form(None),  
-    work_mode: Optional[str] = Form(None),
-    status: str = Form("Activate"),
-    active_till_date: Optional[str] = Form(None),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    try:
-        final_jd_text = None
-
-        input_filename = file.filename
-        ext = os.path.splitext(input_filename)[1].lower()
-        if ext not in [".pdf", ".docx"]:
-            raise HTTPException(status_code=400, detail="Only PDF and DOCX resume files are allowed")
-
-        if jd_file is not None:
-            jd_filename = jd_file.filename or "jd"
-            jd_ext = os.path.splitext(jd_filename)[1].lower()
-
-            if jd_ext not in [".pdf", ".docx"]:
-                raise HTTPException(status_code=400, detail="JD file must be PDF or DOCX")
-
-            jd_path = os.path.join(JD_FOLDER, jd_filename)
-            with open(jd_path, "wb") as f:
-                f.write(await jd_file.read())
-
-            jd_text = extract_resume(jd_path)
-            if location:
-                jd_text+=f"\nLocation: {location}"
-            if work_mode:
-                jd_text+=f"\nWork Mode: {work_mode}"
-        jd_data = extract_field_jd(jd_text, status, active_till_date)
-        print("Extracted JD:", jd_data)
-
-        if jd_text:
-            final_jd_text = jd_text
-
-        if final_jd_text is None or not final_jd_text.strip():
-            raise HTTPException(status_code=400, detail="Please paste JD text or upload a JD file")
-
-        global selected_company
-        company_selected = selected_company
-
-        input_file_path = os.path.join(UPLOAD_FOLDER, input_filename)
-        with open(input_file_path, "wb") as f:
-            content = await file.read()
-            f.write(content)
-
-        print("Extracting the resume .pdf / .docx file...")
-        resume_text = extract_resume(input_file_path)
-
-        resume_embedding = embeddings.encode([resume_text])
-        jd_embedding = embeddings.encode([final_jd_text])
-        score = cosine_similarity(resume_embedding, jd_embedding)[0][0]
-        similarity = round(float(score) * 100, 2)
-
-        if similarity >= 50:
-            print(f"Resume matches JD successfully by {similarity}%")
-
-            json_schema = json_structure()
-            print("Converting structured Resume...")
-            structured = parse_resume_with_llm(resume_text, llm, json_schema)
-            resume_skills = []
-            for skill in structured.get("skills", []):
-                # split multi-word skills separated by commas
-                terms = skill.split(",")
-                resume_skills.extend([t.strip().lower() for t in terms])
-            # Extract experience text
-            resume_experience_text = ""
-            for exp in structured.get("professional_summary", {}).get("experience", []):
-                resume_experience_text += exp.get("job_role","") + " "
-                resume_experience_text += " ".join(exp.get("roles_and_responsibilities", [])) + " "
-            resume_sections = {
-                "skills": " ".join(resume_skills),
-                "experience": resume_experience_text,
-                "education": str(structured.get("education", "")),
-                "projects": str(structured.get("project_experience", ""))
-            }
-            skills_match_score = calculate_skill_match(final_jd_text, resume_skills)
-            print("Skills Match Score:", skills_match_score)
-            # JD sections (simple split from JD text)
-            jd_sections = {
-                "skills": jd_text,
-                "experience": jd_text,
-                "education": jd_text,
-                "projects": jd_text
-            }
- 
-            section_similarity = {}
- 
-            for section in resume_sections:
- 
-                resume_section_text = resume_sections.get(section, "")
-                jd_section_text = final_jd_text
- 
-                if resume_section_text:
- 
-                    emb1 = embeddings.encode([resume_section_text])
-                    emb2 = embeddings.encode([jd_section_text])
- 
-                    score = cosine_similarity(emb1, emb2)[0][0] * 100
-                    section_similarity[section] = round(float(score), 2)
- 
-                else:
-                    section_similarity[section] = 0
- 
-            print("Section Similarity:", section_similarity)
-            skills_score = skills_match_score
-            experience_score = section_similarity.get("experience", 0)
-            education_score = section_similarity.get("education", 0)
-            project_score = section_similarity.get("projects", 0)
- 
-            location_score = 100 if location and location.lower() in final_jd_text.lower() else 50
- 
-            extra_bonus = 0
- 
-            jd_words = final_jd_text.lower().split()
- 
-            for skill in resume_skills:
-                if skill.lower() not in jd_words:
-                    extra_bonus += 1
- 
-            extra_bonus = min(extra_bonus, 5)  # max bonus 5%
- 
-            missing_sections = find_empty_fields(structured)
-            print("Missing Sections:", missing_sections)
-        
-            print("TYPE OF structured:", type(structured))
-            print("VALUE OF structured:", structured)
-            if isinstance(structured, list):
-                if structured and isinstance(structured[0], dict):
-                    structured = structured[0]
-                else:
-                    raise HTTPException(status_code=500, detail="Structured resume format is invalid")
-            structured_json_path = os.path.join(OUTPUT_FOLDER, "structured_resume.json")
-            with open(structured_json_path, "w", encoding="utf-8") as f:
-                 json.dump(structured, f, indent=4)
-
-            create_kpmg_template_pdf(structured, company_selected)
-            final_ats_score = calculate_weighted_score(
-                skills_score,
-                experience_score,
-                education_score,
-                project_score,
-                location_score,
-                extra_bonus
-            )
-            if not os.path.exists(OUTPUT_FILEPATH):
-                raise HTTPException(status_code=500, detail="Output PDF was not generated")
-
-            output_text = extract_resume(OUTPUT_FILEPATH)
-            input_embedding = embeddings.encode([resume_text])
-            output_embedding = embeddings.encode([output_text])
-
-            score2 = round(float(cosine_similarity(input_embedding, output_embedding)[0][0]) * 100, 2)
-            missing_info_percent = round(100 - score2, 2)
-
-            save_candidateto_db(db, resume_text, similarity, current_user)
-            notification_status = "Email Not Sent"
-
-            new_resume = ResumeUpload(
-                filename=input_filename,
-                output_resume=OUTPUT_FILEPATH,
-                score=similarity,
-                email=notification_status,
-                Time=datetime.now(),
-                score2=score2,
-                # missing_info=str(missing_info_percent),
-                user_id=current_user.id,
-            )
-            db.add(new_resume)
-            db.commit()
-            db.refresh(new_resume)
-
-            print("=" * 60)
-            print("quality check ...")
-            print(f"Resume matches JD by {similarity}%")
-            print("Compare_input_output_score", f"{score2}%")
-            print("Missing_info_percent", f"{missing_info_percent}%")
-            print("=" * 60)
-
-            return JSONResponse(
-                content={
-                    "filename": input_filename,
-                    "message": "Resume processed successfully!",
-                    "Resume Upload Time is": f"you uploaded resume time is {datetime.now()}",
-                    "Score1": f"Resume matches JD by {similarity}%",
-                    "Compare_input_output_score": f"{score2}%",
-                    "Missing_info_percent": f"{missing_info_percent}%",
-                    "final_ats_score": final_ats_score,
-                    "Email": "email not sent yet",
-                    "template_used": company_selected,
-                }
-            )
-
-        print(f"Resume not matched JD by {similarity}% so Template is not created")
-        return {
-            "Similarity_score_percent": f"Resume not matches JD by {similarity}%",
-            "message": "Resume not processed successfully",
-            "Resume Upload Time is": f"you uploaded resume time is {datetime.now()}",
-            "template_used": company_selected,
-        }
-
-    except HTTPException:
-        raise
+        response_text = response.content if hasattr(response, "content") else str(response)
+        response_text = re.sub(r"```json|```", "", response_text).strip()
+        json_match = re.search(r"\{.*\}", response_text, re.DOTALL)
+        if not json_match:
+            raise ValueError("No JSON object found in LLM response")
+        return json.loads(json_match.group(0))
     except Exception as e:
-        traceback.print_exc()
-        raise HTTPException(status_code=500, detail=str(e))
+        print("❌ JSON PARSE ERROR:", e)
+        print("===== RAW JD LLM RESPONSE =====")
+        print(response_text if "response_text" in locals() else response)
+        return None
+
+def extract_field_cv(cv_text: str):
+    cv_prompt =f"""
+Role: Resume parsing engine
+
+Task:
+Extract structured information from the given resume text.
+
+Input:
+{cv_text}
+
+Output:
+Return ONLY a valid JSON object that strictly matches the schema below:
+{{
+    "name": "",
+    "domain": "",
+    "position": "",
+    "years_of_experience": "",
+    "email": "",
+    "phone_number": "",
+    "skillset": [],
+    "education": [
+    {{
+        "degree_name": "",
+        "year_of_passout": "",
+        "cgpa_or_percentage": ""
+    }}
+],
+    "work_preference": "",
+    "current_company": ""
+}}
+
+Rules:
+1. Do NOT include any explanation, markdown, or extra text.
+2. Output must be valid JSON only.
+3. Do NOT hallucinate or infer missing data.
+4. If a field is missing:
+   - return "" for string fields
+   - return [] for list fields
+5. Extract values exactly as present in the resume.
+
+Field guidelines:
+- name: Full name of the candidate
+- position: Current or most recent job title
+- years_of_experience: Total experience (numeric or text)
+- email: Valid email address
+- phone_number: Contact number
+- skillset: List of all explicitly mentioned skills (no duplication, no inference)
+- education: List of objects.
+  Each object must contain:
+    - degree_name (e.g., "B.Tech", "MBA")
+    - year_of_passout (e.g., "2020")
+    - cgpa_or_percentage (e.g., "8.5 CGPA" or "78%")
+
+If missing:
+- use "" for strings
+- work_preference: Remote / onsite / hybrid if mentioned
+- current_company: Current or most recent company name if mentioned
+- domain: Industry/domain if explicitly mentioned (e.g., "healthcare", "finance")
+Return only JSON.
+"""
+    response = client.chat.completions.create(
+    model=MODEL_NAME,
+    messages=[
+        {
+            "role": "system",
+            "content": "You are a precise CV parsing engine that returns only valid JSON."
+        },
+        {
+            "role": "user",
+            "content": cv_prompt
+        }
+    ],
+    temperature=0.0
+)
+
+    raw_response = response.choices[0].message.content
+
+    print("===== RAW LLM RESPONSE =====")
+    print(raw_response)
+
+    # =========================
+    # SAFE JSON EXTRACTION
+    # =========================
+    json_match = re.search(r"\{[\s\S]*\}", raw_response)
+
+    if not json_match:
+        print("No JSON found")
+        data = {}
+    else:
+        try:
+            data = json.loads(json_match.group(0))
+        except json.JSONDecodeError:
+            print("Invalid JSON")
+            data = {}
+
+    # =========================
+    # NORMALIZATION
+    # =========================
+    data.setdefault("name", "")
+    data.setdefault("position", "")
+    data.setdefault("years_of_experience", "")
+    data.setdefault("email", "")
+    data.setdefault("phone_number", "")
+    data.setdefault("skillset", [])
+    data.setdefault("education", [])
+    data.setdefault("work_preference", "")
+    data.setdefault("domain", "")
+    data.setdefault("current_company", "")
+
+    return data
+    # raw_response = llm.invoke(cv_prompt)
+
+    # print("===== RAW LLM RESPONSE =====")
+    # print(raw_response)
+
+    # # Extract JSON safely
+    # json_match = re.search(r"\{.*\}", raw_response, re.DOTALL)
+    # if not json_match:
+    #     return {}
+
+    # try:
+    #     data = json.loads(json_match.group(0))
+    # except json.JSONDecodeError:
+    #     return {}
+
+    # # Normalize missing fields
+    # data.setdefault("name", "")
+    # data.setdefault("position", "")
+    # data.setdefault("years_of_experience", "")
+    # data.setdefault("email", "")
+    # data.setdefault("phone_number", "")
+    # data.setdefault("skillset", [])
+    # data.setdefault("education", [])
+    # data.setdefault("work_preference", "")
+    # data.setdefault("domain", "")
+    # return data
+
+
+@app.post("/Resume_comparing")
+async def upload_resume(file: UploadFile = File(...)):
+
+    # ✅ Save uploaded resume
+    os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+    file_path = os.path.join(UPLOAD_FOLDER, file.filename)
+
+    with open(file_path, "wb") as f:
+        f.write(await file.read())
+
+    print(f"Processing resume: {file.filename}")
+
+    # ✅ Load JD JSON
+    jd_path = os.path.join(OUTPUT_FOLDER, "JD_structure/jd_output.json")
+
+    if not os.path.exists(jd_path):
+        return {"error": "JD file not found"}
+
+    with open(jd_path, "r", encoding="utf-8") as f:
+        jd_data = json.load(f)
+
+    # ✅ Get JD skills
+    jd_skills = list(set(
+        jd_data.get("good_to_have_skills", []) +
+        jd_data.get("additional_skills", [])
+    ))
+
+    if not jd_skills:
+        return {"error": "No JD skills found"}
+
+    jdskills_embedding = embeddings.encode(jd_skills)
+
+    # ========================
+    # Resume Processing
+    # ========================
+    resume_text = extract_resume(file_path)
+
+    response = parse_resume_with_llm(resume_text, llm, json_structure)
+
+    resume_skills = response.get("skillset", [])
+    resume_skills_lowering = [skill.strip().lower() for skill in resume_skills]
+
+    if not resume_skills:
+        return {
+            "filename": file.filename,
+            "error": "No skills extracted"
+        }
+
+    resumeskills_embedding = embeddings.encode(resume_skills_lowering)
+
+    similarity_matrix = cosine_similarity(jdskills_embedding, resumeskills_embedding)
+
+    matched_scores = []
+    matched_details = {}
+    matched_skills = []
+    missing_skills = []
+
+    # ========================
+    # Matching Logic (UNCHANGED)
+    # ========================
+    for i, jd_skill in enumerate(jd_skills):
+        best_idx = np.argmax(similarity_matrix[i])
+        best_score = similarity_matrix[i][best_idx]
+        matched_resume_skill = resume_skills[best_idx]
+
+        matched_details[jd_skill] = {
+            "matched_with": matched_resume_skill,
+            "score": round(float(best_score), 3)
+        }
+
+        matched_scores.append(float(best_score))
+
+    for jd_skill, details in matched_details.items():
+        if details["score"] >= 0.5:
+            matched_skills.append(jd_skill)
+        else:
+            missing_skills.append(jd_skill)
+
+    total_jd_skills = len(jd_skills)
+    total_matched = len(matched_skills)
+
+    final_score = float((sum(matched_scores) / len(matched_scores)) * 100) if matched_scores else 0.0
+
+    response["skillset"] = resume_skills_lowering
+
+    # ✅ Final response (single resume)
+    return {
+        "filename": file.filename,
+        "matching_score": final_score,
+        "matched_skills": matched_skills,
+        "missing_skills": missing_skills,
+        "total_jd_skills": total_jd_skills,
+        "total_matched": total_matched,
+        "responses": response
+    }
 
 @app.post("/save_final_jd")
-def create_jd(
-    # company_name: Optional[str] = Form(None),
-    # position: Optional[str] = Form(None),
-    years_of_experience: Optional[str] = Form(None),
-    status: Optional[str] = Form("Activate"),
-    active_till_date: Optional[str] = Form(None),
+async def create_jd(
+    idm_company: Optional[int] = Form(None),
+    id_department: Optional[int] = Form(None),
+    id_currency: Optional[int] = Form(None),
 
+    years_of_experience: Optional[str] = Form(None),
     work_mode: Optional[str] = Form(None),
     employment_type: Optional[str] = Form(None),
-    min_budget_lpa: Optional[str] = Form(None),
-    max_budget_lpa: Optional[str] = Form(None),
-    company_name: Optional[str] = Form(None),
-    position: Optional[str] = Form(None),
-    location: Optional[str] = Form(None),
-    department: Optional[str] = Form(None),
-    # employment_type: Optional[str] = Form(None),
-    expiry_date: Optional[str] = Form(None),
-    # status: Optional[str] = Form(None),
-    openings: Optional[str] = Form(None),
-    # work_mode: Optional[str] = Form(None),
-    budget: Optional[str] = Form(None),
-    # years_of_experience: Optional[str] = Form(None),
+
+    min_budget_lpa: Optional[float] = Form(None),
+    max_budget_lpa: Optional[float] = Form(None),
+
+    status: Optional[str] = Form("Active"),
+    active_till_date: Optional[str] = Form(None),
     education: Optional[str] = Form(None),
-    core_skills: Optional[str] = Form(None),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+
     jd_text: Optional[str] = Form(None),
     jd_file: Optional[UploadFile] = File(None),
+
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    parsed_date = None
-    if active_till_date:
-        try:
-            parsed_date = datetime.fromisoformat(active_till_date)
-        except:
-            parsed_date = None
+    try:
+        file_path = None
 
-    job = JobDescription(
-        company_name=company_name,
-        position=position,
-        years_of_experience=years_of_experience,
-        jd=jd_text,
-        location=location,
-        department=department,
-        openings=openings,
-        budget=budget,
-        education=education,
-        core_skills=core_skills,
-        active_till_date=parsed_date,
-        status=status,
-        created_time=datetime.now(),
-        updated_time=datetime.now(),
+        # 📄 Handle file upload
+        if jd_file:
+            filename = f"{datetime.now().timestamp()}_{jd_file.filename}"
+            file_path = os.path.join("uploads/jd", filename)
 
-        user_id=current_user.id,  # ✅ FIXED
+            os.makedirs("uploads/jd", exist_ok=True)
 
-        work_mode=work_mode,
-        employment_type=employment_type,
-        min_budget_lpa=min_budget_lpa,
-        max_budget_lpa=max_budget_lpa
-    )
+            with open(file_path, "wb") as f:
+                f.write(await jd_file.read())
 
-    db.add(job)
-    db.commit()
-    db.refresh(job)
+        # 📅 Parse date
+        parsed_date = None
+        if active_till_date:
+            try:
+                parsed_date = datetime.fromisoformat(active_till_date)
+            except:
+                pass
 
-    return {
-        "message": "JD stored successfully",
-        "id": job.id
-    }
+        # 🧠 Create JD
+        job = JobDescription(
+                idm_company=idm_company,
+                id_department=id_department,
+                id_currency=id_currency or 1,
+
+                years_of_experience=years_of_experience,
+                work_mode=work_mode,
+                employment_type=employment_type,
+
+                min_budget_lpa=min_budget_lpa,
+                max_budget_lpa=max_budget_lpa,
+
+                jd=jd_text,
+                jd_file_path=file_path,
+
+                status=status,
+                education=education,
+                active_till_date=parsed_date,
+
+                user_id=current_user.id_user,
+                created_by=current_user.id_user,
+                updated_by=current_user.id_user
+        )
+
+        db.add(job)
+        db.commit()
+        db.refresh(job) 
+
+        return {
+            "message": "JD stored successfully",
+            "id": job.idjob_description
+        }   
+
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+    
 # @app.post("/api/save-final-jd")
 # async def handle_save_jd(
 #     payload: JDFinalData, 
@@ -1073,13 +1199,13 @@ def get_all_jd(
     print("CURRENT USER ROLE:", current_user.role)
 
     if current_user.role == "admin":
-        jd_list = db.query(JobDescription).order_by(JobDescription.id.desc()).all()
+        jd_list = db.query(JobDescription).order_by(JobDescription.idjob_description.desc()).all()
         print("ADMIN MODE - TOTAL JDS:", len(jd_list))
     else:
         jd_list = (
             db.query(JobDescription)
             .filter(JobDescription.user_id == current_user.id)
-            .order_by(JobDescription.id.desc())
+            .order_by(JobDescription.idjob_description.desc())
             .all()
         )
         print("USER MODE - TOTAL JDS:", len(jd_list))
@@ -1088,9 +1214,9 @@ def get_all_jd(
     for jd in jd_list:
         jd_text = jd.jd or ""
         result.append({
-            "id": jd.id,
-            "company_name": jd.company_name,
-            "position": jd.position,
+            "id": jd.idjob_description,
+            "idm_company": jd.idm_company,
+            "company_name": jd.m_company.company_name if jd.m_company else "Unknown",
             "years_of_experience": jd.years_of_experience,
             "jd": jd_text,
             "description": jd_text,
@@ -1098,8 +1224,9 @@ def get_all_jd(
             "jd_text": jd_text,
             "status": jd.status,
             "active_till_date": jd.active_till_date.strftime("%Y-%m-%d %H:%M:%S") if jd.active_till_date else None,
-            "created_time": jd.created_time.strftime("%Y-%m-%d %H:%M:%S") if jd.created_time else None,
-            "updated_time": jd.updated_time.strftime("%Y-%m-%d %H:%M:%S") if jd.updated_time else None,
+            "created_on": jd.created_on.strftime("%Y-%m-%d %H:%M:%S") if jd.created_on else None,
+            "updated_on": jd.updated_on.strftime("%Y-%m-%d %H:%M:%S") if jd.updated_on else None,
+
             "work_mode": jd.work_mode,
             "employment_type": jd.employment_type,
             "min_budget_lpa": jd.min_budget_lpa,
@@ -1191,14 +1318,65 @@ def get_candidates(
         {
             "id": r.id,
             "candidate_name": r.candidate_name,
+            "candidate_deus_id": r.candidate_deus_id,
+            "email_id": r.email_id,
+            "phone_number": r.phone_number,
+            "current_company": r.current_company,
+            "notice_period_status": r.notice_period_status,
+            "notice_period_days": r.notice_period_days,
+            "last_working_days": r.last_working_days.isoformat() if r.last_working_days else None,
+            "joining_date": r.joining_date.isoformat() if r.joining_date else None,
+            "certification_type": r.certification_type,
+            "completion_date": r.completion_date.isoformat() if r.completion_date else None,
+            "education_marks": r.education_marks,
+            "current_location": r.current_location,
+            "willing_to_relocate": r.willing_to_relocate,
+            "work_type_preference": r.work_type_preference,
+            "engagement_type": r.engagement_type,
+            "candidate_source": r.candidate_source,
+            "domain": r.domain,
+            "skillset": r.skillset,
+            "total_experience": r.total_experience,
+            "relevant_exp": float(r.relevant_exp) if r.relevant_exp else 0,
+            "current_ctc": float(r.current_ctc) if r.current_ctc else 0,
+            "expected_ctc": float(r.expected_ctc) if r.expected_ctc else 0,
+            "notes": r.notes,
+            "cv_file_path": r.cv_file_path,
             "experience": r.experience,
-            "score": r.score,
-            "extracted_on": r.extracted_on,
-            "position": r.position,
+            "score": float(r.score) if r.score else 0,
+            "extracted_on": r.extracted_on.isoformat() if r.extracted_on else None,
             "user_id": r.user_id,
+            "job_description_id": r.job_description_id,
         }
         for r in rows
     ]
+
+@app.put("/api/candidates/{candidate_id}")
+def update_candidate(
+    candidate_id: int,
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    candidate = db.query(Candidate).filter(Candidate.id == candidate_id).first()
+    if not candidate:
+        raise HTTPException(status_code=404, detail="Candidate not found")
+    
+    # Update fields from payload
+    for key, value in payload.items():
+        if hasattr(candidate, key):
+            # Handle specific type conversions if needed
+            if key in ["last_working_days", "joining_date", "completion_date"] and value:
+                try:
+                    setattr(candidate, key, datetime.fromisoformat(value.replace("Z", "")))
+                except:
+                    pass
+            else:
+                setattr(candidate, key, value)
+    
+    db.commit()
+    db.refresh(candidate)
+    return {"message": "Candidate updated successfully", "id": candidate.id}
 
 
 @app.get("/dashboard")
@@ -1342,7 +1520,6 @@ def convert_template(
 def update_jd(
     jd_id: int,
     company_name: str = Form(...),
-    position: str = Form(...),
     years_of_experience: str = Form(...),
     jd_description: Optional[str] = Form(None),
     status: str = Form(...),
@@ -1356,7 +1533,7 @@ def update_jd(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    query = db.query(JobDescription).filter(JobDescription.id == jd_id)
+    query = db.query(JobDescription).filter(JobDescription.idjob_description == jd_id)
 
     if current_user.role != "admin":
         query = query.filter(JobDescription.user_id == current_user.id)
@@ -1364,9 +1541,8 @@ def update_jd(
     job = query.first()
     if not job:
         raise HTTPException(status_code=404, detail="JobDescription not found")
-
-    job.company_name = company_name
-    job.position = position
+    
+    job.updated_by = current_user.id
     job.years_of_experience = years_of_experience
     job.jd = jd_description
     job.status = status
@@ -1381,11 +1557,11 @@ def update_jd(
     else:
         job.active_till_date = None
 
-    job.updated_time = datetime.now()
+    job.updated_on = datetime.now()
     db.commit()
     db.refresh(job)
 
-    return {"message": "JD updated successfully", "id": job.id}
+    return {"message": "JD updated successfully", "id": job.idjob_description}
 
 
 @app.delete("/delete_jd/{delete_id}")
@@ -1394,7 +1570,7 @@ def delete_jd(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    query = db.query(JobDescription).filter(JobDescription.id == delete_id)
+    query = db.query(JobDescription).filter(JobDescription.idjob_description == delete_id)
 
     if current_user.role != "admin":
         query = query.filter(JobDescription.user_id == current_user.id)
@@ -1780,201 +1956,1020 @@ def group_categories(skills_text):
         print("❌ Parsing failed:", response_text)
         return {"error": "Invalid JSON", "raw": response_text}
  
-@app.post("/extract-jd")
+def extract_field_jd(jd_text, status=None, active_till_date=None):
+    prompt = f"""
+You are an expert Job Description (JD) information extraction system.
+
+Your task is to extract structured information from a JD.
+
+Return ONLY valid JSON. No explanations.
+
+----------------------------------
+FIELDS TO EXTRACT
+----------------------------------
+company_name
+job_title
+employment_type
+years_of_experience
+number_of_resources
+number_of_openings
+location
+min_budget_lpa
+max_budget_lpa
+work_arrangement
+education
+skills
+department
+
+----------------------------------
+SKILLS EXTRACTION RULE  (MOST IMPORTANT FIX)
+----------------------------------
+
+You must extract skills using 3 sources:
+
+1. EXPLICIT SKILLS:
+- Skills written directly under sections like:
+  "Skills", "Required Skills", "Technical Skills","Required Technical Skills","Required Skills and Experience","Optional (Preferred) Skills","Preferred Skills"
+
+2. IMPLIED SKILLS (IMPORTANT):
+- Only extract skills from responsibilities if they are explicitly named tools/technologies/frameworks.
+Do NOT convert general actions into skills.
+- Every action verb MUST become a skill.
+1. HIGHEST PRIORITY SECTION:
+- "Required Technical Skills" section MUST be fully extracted.
+- Every tool, framework, cloud service, and language in this section MUST appear in skills list.
+- DO NOT skip or generalize any item from this section.
+
+2. SECOND PRIORITY:
+- Skills mentioned in Required Skills / Experience section.
+
+3. THIRD PRIORITY:
+- Responsibilities (only convert into skills if not already present above).
+
+4. STRICT RULE:
+- If a skill exists in "Required Technical Skills", it must NEVER be missed or removed.
+Examples:
+"Build and optimize data pipelines"
+→ Data pipeline development
+→ Data pipeline optimization
+
+"Handle data migration"
+→ Data migration
+→ Data integration
+
+"Develop AI applications"
+→ AI application development
+
+3. DOMAIN / SYSTEM SKILLS
+Only include system-level terms if explicitly written in JD
+Do NOT generate or assume architecture or performance terms
+Examples:
+- scalable systems
+- high-throughput pipelines
+- low-latency systems
+- performance tuning
+
+4. DO NOT MISS:
+- tools
+- frameworks
+- cloud platforms
+- databases
+
+5. REMOVE:
+- duplicate skills
+- full sentences
+- soft skills unless critical (communication, leadership only if key role)
+
+----------------------------------
+GENERAL RULES
+----------------------------------
+- If field missing → return null
+- Skills must be CLEAN SHORT PHRASES only
+- Do NOT copy long sentences
+- Do NOT ignore responsibilities section
+
+----------------------------------
+OUTPUT FORMAT
+----------------------------------
+
+{{
+  "company_name": "",
+  "job_title": "",
+  "employment_type": "",
+  "years_of_experience": "",
+  "number_of_resources": null,
+  "number_of_openings": null,
+  "location": "",
+  "min_budget_lpa": null,
+  "max_budget_lpa": null,
+  "work_arrangement": "",
+  "education": "",
+  "skills": [],
+  "department": ""
+}}
+
+----------------------------------
+INPUT JD:
+----------------------------------
+{jd_text}
+"""
+    # response = llm.invoke(prompt)
+    response = client.chat.completions.create(
+        model=MODEL_NAME,
+        messages=[
+            {"role": "user", "content": prompt}
+        ],
+        temperature=0.0
+    )
+    try:
+        response_text = response.choices[0].message.content
+        response_text = re.sub(r"```json|```", "", response_text).strip()
+        json_match = re.search(r"\{.*\}", response_text, re.DOTALL)
+        if not json_match:
+            raise ValueError("No JSON object found in LLM response")
+        return json.loads(json_match.group(0))
+        # response_text = response.content if hasattr(response, "content") else str(response)
+        # response_text = re.sub(r"```json|```", "", response_text).strip()
+        # json_match = re.search(r"\{.*\}", response_text, re.DOTALL)
+        # if not json_match:
+        #     raise ValueError("No JSON object found in LLM response")
+        # return json.loads(json_match.group(0))
+    except Exception as e:
+        print("❌ JSON PARSE ERROR:", e)
+        print("===== RAW JD LLM RESPONSE =====")
+        print(response_text if "response_text" in locals() else response)
+        return None
+
+@app.post("/api/extract-jd")
 async def extract_jd(
-    # company: str = Form(None),
-    # location: str = Form(None),
-    # workmode: str = Form(None),
-    # modelofengagement: str = Form(None),
-    # Expiry_date: str = Form(None),
-    # Status: str = Form(None),
-    # skills: str = Form(None),
-    # Education: str = Form(None),
     input_text: Optional[str] = Form(None),
     jd_pdf: Optional[UploadFile] = File(None),
-    company_name: Optional[str] = Form(None),
-    position: Optional[str] = Form(None),
-    location: Optional[str] = Form(None),
-    department: Optional[str] = Form(None),
-    employment_type: Optional[str] = Form(None),
-    expiry_date: Optional[str] = Form(None),
-    status: Optional[str] = Form(None),
-    openings: Optional[str] = Form(None),
-    work_mode: Optional[str] = Form(None),
-    budget: Optional[str] = Form(None),
-    years_of_experience: Optional[str] = Form(None),
-    education: Optional[str] = Form(None),
-    core_skills: Optional[str] = Form(None),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    db: Session = Depends(get_db)
 ):
-    print("Running the JD......")
+    print("🚀 Running AI JD Parser ...")
+
     content = ""
-    jd_filename = None
-
+    temp_path = None
+    jd_file_name = None 
     try:
-        if jd_pdf is not None:
-            jd_filename = jd_pdf.filename or "jd"
-            jd_ext = os.path.splitext(jd_filename)[1].lower()
+        # 📂 FILE INPUT
+        if jd_pdf:
+            print(f"📂 Processing file: {jd_pdf.filename}")
+            os.makedirs("temp_jd", exist_ok=True)
+            jd_file_name = jd_pdf.filename
+            temp_path = os.path.join("temp_jd", jd_pdf.filename)
 
-            if jd_ext not in [".pdf", ".docx", ".txt"]:
-                raise HTTPException(status_code=400, detail="Unsupported file format")
+            with open(temp_path, "wb") as f:
+                f.write(await jd_pdf.read())
 
-            file_bytes = await jd_pdf.read()
+            content = extract_resume(temp_path)
 
-            if jd_ext == ".pdf":
-                import PyPDF2
-                from io import BytesIO
-                reader = PyPDF2.PdfReader(BytesIO(file_bytes))
-                content = "\n".join([page.extract_text() or "" for page in reader.pages])
-
-            elif jd_ext == ".docx":
-                from docx import Document
-                from io import BytesIO
-                doc = Document(BytesIO(file_bytes))
-                content = "\n".join([p.text for p in doc.paragraphs])
-
-            elif jd_ext == ".txt":
-                content = file_bytes.decode("utf-8", errors="ignore")
-
+        # 📝 TEXT INPUT
         elif input_text:
+            print("📝 Processing text input")
             content = input_text.strip()
 
         else:
-            raise HTTPException(status_code=400, detail="Provide either text input or file")
+            raise HTTPException(status_code=400, detail="Provide text or file")
 
-        if not content.strip():
-            raise HTTPException(status_code=400, detail="Extracted JD content is empty")
-            
+        if not content:
+            raise HTTPException(status_code=400, detail="Empty JD content")
 
+        # 🧠 AI CALL
+        print("🧠 Calling AI Parser...")
         jd_data = extract_field_jd(content)
-        grouped_categories=group_categories(content)
-        print("Grouped Categories:", grouped_categories)
-        correct_loc = ""
+        with open("output/cv_data/jd_data.json","w") as f:
+            json.dump(jd_data, f, indent=4, ensure_ascii=False)           
+        if not isinstance(jd_data, dict):
+            raise HTTPException(
+                status_code=500,
+                detail="JD extraction failed: invalid JSON output"
+            )
+        json_skills_raw = jd_data.get("skills", [])
+        print("===== FINAL JD DATA =====")
+        print(jd_data)
 
-        if jd_data.get("office_location", "") != "Not Found":
-            correct_loc = jd_data.get("office_location", "")
-        else:
-            correct_loc = location
-
-        map_location = get_state(location=correct_loc)
-
-        folder = os.path.join(OUTPUT_FOLDER, "JD_structure")
-        os.makedirs(folder, exist_ok=True)
-
-        file_path = os.path.join(folder, "jd_output.json")
-        with open(file_path, "w", encoding="utf-8") as f:
-            json.dump(jd_data, f, indent=4, ensure_ascii=False)
-
-        # jd_record = ExtractedJD(
-        #     company=jd_data.get("company_name", ""),
-        #     office_location=map_location,
-        #     work_mode=jd_data.get("mode_of_engagement", ""),
-        #     employment_type=jd_data.get("Employment_Type", ""),
-        #     expiry_date=Expiry_date,
-        #     status=Status,
-        #     skills=", ".join(jd_data.get("good_skills", [])) if isinstance(jd_data.get("good_skills"), list) else jd_data.get("good_skills", ""),
-        #     education=", ".join(jd_data.get("education", [])) if isinstance(jd_data.get("education"), list) else jd_data.get("education", ""),
-        # )
-
-        # db.add(jd_record)
-        # db.commit()
-        # db.refresh(jd_record)
-        # ✅ Step 1: Save raw JD in JobDescription table FIRST
-        new_jd = JobDescription(
-            jd=content,
-            status="UPLOADED",
-            created_time=datetime.now(),
-            updated_time=datetime.now(),
-            work_mode=work_mode,
-            employment_type=employment_type,
-            user_id=current_user.id,
-            company_name=company_name,
-            position=position,
-            location=location,
-            department=department,
-            openings=openings,
-            budget=budget,
-            education=education,
-            core_skills=core_skills
-        )
-
-        # Parse expiry_date if provided
-        if expiry_date:
+        # Parse budget values
+        def parse_budget(value):
+            if not value or not isinstance(value, str):
+                return None
             try:
-                new_jd.active_till_date = parser.parse(expiry_date)
-            except Exception:
-                pass
+                # Remove 'K', 'LPA', etc. and convert to float
+                cleaned = value.replace('K', '').replace('LPA', '').replace('L', '').strip()
+                return float(cleaned)
+            except ValueError:
+                return None
 
-        db.add(new_jd)
-        db.commit()
-        db.refresh(new_jd)
+        min_budget = parse_budget(jd_data.get("min_budget_lpa"))
+        max_budget = parse_budget(jd_data.get("max_budget_lpa"))
 
-        # ✅ Step 3: Update records with AI-extracted data (jd_data)
-        # Use AI data to fill/override if it extracted something meaningful
-        if jd_data.get("company_name"):
-            new_jd.company_name = jd_data.get("company_name")
-        if jd_data.get("position"):
-            new_jd.position = jd_data.get("position")
-        if jd_data.get("years_of_experience"):
-            new_jd.years_of_experience = str(jd_data.get("years_of_experience"))
-        
-        if jd_data.get("office_location"):
-            new_jd.location = jd_data.get("office_location")
+        # Handle education as list or string
+        education_data = jd_data.get("education", [])
+        if isinstance(education_data, list):
+            education_str = ", ".join(education_data)
+        else:
+            education_str = str(education_data) if education_data else ""
 
-        # Budget split
-        extracted_budget = jd_data.get("budget", "")
-        if extracted_budget:
-            new_jd.budget = extracted_budget
-            if "-" in str(extracted_budget):
-                parts = str(extracted_budget).split("-")
-                new_jd.min_budget_lpa = parts[0].strip()
-                new_jd.max_budget_lpa = parts[1].strip()
-            else:
-                new_jd.min_budget_lpa = str(extracted_budget)
+        # 🗄️ SAVE TO DB
+        if not isinstance(jd_data, dict):
+            raise HTTPException(
+                status_code=502,
+                detail="AI parser did not return valid JD JSON"
+            )
 
-        if jd_data.get("mode_of_engagement"):
-            new_jd.work_mode = jd_data.get("mode_of_engagement")
-        if jd_data.get("Employment_Type"):
-            new_jd.employment_type = jd_data.get("Employment_Type")
-        
-        # Skills and Education from AI
-        extracted_skills = jd_data.get("good_skills", [])
-        if isinstance(extracted_skills, list) and extracted_skills:
-            new_jd.core_skills = ", ".join(extracted_skills)
-        elif isinstance(extracted_skills, str) and extracted_skills:
-            new_jd.core_skills = extracted_skills
-
-        extracted_edu = jd_data.get("education", [])
-        if isinstance(extracted_edu, list) and extracted_edu:
-            new_jd.education = ", ".join(extracted_edu)
-        elif isinstance(extracted_edu, str) and extracted_edu:
-            new_jd.education = extracted_edu
-
-        new_jd.status = "PROCESSED"
-        new_jd.updated_time = datetime.now()
-
-        db.commit()
-        db.refresh(new_jd)
-
+        with open("output/cv_data/jd_data.json","r") as f:
+            j = json.load(f)
         return {
-            "message": "JD extracted and stored successfully",
-            "jd_id": new_jd.id,
-            "jd_data": jd_data,
-            "file_saved_at": file_path,
-            "file_name": jd_filename,
-            "source_text": content
+            "message": "JD parsed successfully",
+            "jd_data": j,
+            "jd_file_path":jd_file_name,
+            "jd_text":content
         }
 
     except HTTPException:
         raise
-    except Exception as ex:
-        raise HTTPException(status_code=500, detail=f"Failed to extract and save JD: {str(ex)}")
+    except Exception as e:
+        print(f"❌ ERROR: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
 
-# ─────────────────────────────────────────────────────────────
-# ADD NEW COMPANY API
-# ─────────────────────────────────────────────────────────────
+@app.post("/api/save-jd-data")
+def JDDataSave(
+    idm_company: Optional[int] = Form(None),
+    id_department: Optional[int] = Form(None),
+    id_currency: Optional[int] = Form(None),
 
+    company_name: Optional[str] = Form(None),
+    job_title: Optional[str] = Form(None),
+    years_of_experience: Optional[str] = Form(None),
+    work_arrangement: Optional[str] = Form(None),
+    employment_type: Optional[str] = Form(None),
+
+    core_skills: Optional[str] = Form(None),  # receive as string
+
+    min_budget_lpa: Optional[float] = Form(None),
+    max_budget_lpa: Optional[float] = Form(None),
+
+    job_description: Optional[str] = Form(None),
+
+    status: Optional[str] = Form(None),
+    expiry_date: Optional[datetime] = Form(None),
+
+    education: Optional[str] = Form(None),
+    user_id: Optional[int] = Form(None),
+    jd_file_path: Optional[str] = Form(None),
+    location: Optional[str] = Form(None),
+
+    created_by: Optional[int] = Form(None),
+    updated_by: Optional[int] = Form(None),
+    number_of_resources: Optional[int] = Form(None),
+    openings: Optional[int] = Form(None),
+    currency: Optional[str] = Form(None),
+    db:Session=Depends(get_db)
+):
+    
+    jd_file_pathss = "output/cv_data/jd_data.json"
+    with open(jd_file_pathss, "r") as f:
+        JD_data_mapping = json.load(f) 
+    JDDB = JobDescription(
+            idm_company = idm_company,
+            id_department = id_department,
+            id_currency  = id_currency,
+            company_name = company_name or JD_data_mapping.get("company_name"),
+            job_title = job_title or JD_data_mapping.get("job_title"),
+            years_of_experience = years_of_experience or JD_data_mapping.get("years_of_experience"),
+            work_arrangement =work_arrangement or JD_data_mapping.get("work_arrangement"),
+            employment_type = employment_type or JD_data_mapping.get("employment_type"),
+            core_skills =core_skills or JD_data_mapping.get("skills"),
+            min_budget_lpa = min_budget_lpa or  JD_data_mapping.get("min_budget_lpa"),
+            max_budget_lpa =  max_budget_lpa or JD_data_mapping.get("max_budget_lpa"),
+            job_description = job_description,
+            education = education or JD_data_mapping.get("education"),
+            jd_file_path  = jd_file_path,
+            location =location or JD_data_mapping.get("location"),
+            number_of_resources = number_of_resources or JD_data_mapping.get("number_of_resources"),
+            openings =openings or  JD_data_mapping.get("number_of_openings"),
+            currency = currency,
+            status = status,
+            user_id = user_id,
+            expiry_date = expiry_date
+    )
+    db.add(JDDB)
+    db.commit()
+    db.refresh(JDDB)
+    return {
+        "message": "successfully data stored ",
+        "IdJd":JDDB.idjob_description
+    }
+# ─────────────────────────────────────────────────────────────
+@app.get("/api/job-descriptions")
+async def get_job_descriptions(db: Session = Depends(get_db)):
+    jobs = db.query(JobDescription).all()
+    result = []
+    for job in jobs:
+        job_dict = {
+            "id": job.idjob_description,
+            "position": job.position,
+            "company_name": job.company_name,
+            "tags": job.skillset if job.skillset else [],  # ✅ ADD THIS
+            "skillset": job.skillset,  # ✅ Keep original
+            "status": job.status,
+            "work_mode": job.work_mode,
+            "employment_type": job.employment_type,
+            "years_of_experience": job.years_of_experience,
+            "min_budget_lpa": job.min_budget_lpa,
+            "max_budget_lpa": job.max_budget_lpa,
+            "education": job.education,
+            "jd": job.jd,
+            "created_on": job.created_on,
+            "idm_company": job.idm_company,
+            "id_department": job.id_department,
+            "id_currency": job.id_currency,
+        }
+        result.append(job_dict)
+    return result
+
+@app.get("/api/cvs/job/{job_id}")
+def get_candidates_by_job(job_id: int, db: Session = Depends(get_db)):
+    candidates = db.query(CV).filter(CV.idjob_description == job_id).all()
+    
+    result = []
+    for c in candidates:
+        result.append({
+            "id_cv": c.id_cv,  # ✅ Explicitly include this
+            "id": c.id_cv,      # ✅ Also include as id for compatibility
+            "candidate_name": c.candidate_name,
+            "email": c.email,
+            "phone_number": c.phone_number,
+            "score": c.score,
+            "total_experience": c.total_experience,
+            "cv_file_path": c.cv_file_path,
+        })
+    
+    return result
+
+@app.post("/api/extract-cv")
+async def extract_cv(
+    idjob_description: Optional[str] = Form(None),
+    input_text: Optional[str] = Form(None),
+    cv_file: Optional[UploadFile] = File(None),
+    db: Session = Depends(get_db),
+    authorization: Optional[str] = Header(None)
+):
+    print(f"🚀 Running AI CV Parser for JD ID: {idjob_description}")
+
+    content = ""
+    temp_path = None
+
+    # =========================
+    # AUTH (SAFE DEFAULT)
+    # =========================
+    current_user_id = 1
+    if authorization and authorization.startswith("Bearer "):
+        try:
+            token = authorization.split(" ", 1)[1]
+            payload = verify_access_token(token)
+            uid = payload.get("sub")
+            if uid:
+                current_user_id = int(uid)
+        except Exception as e:
+            print("⚠️ Auth error:", e)
+
+    try:
+
+        # =========================
+        # 1. LOAD CV INPUT
+        # =========================
+        if cv_file:
+            print(f"📂 Processing CV file: {cv_file.filename}")
+            os.makedirs("temp_cv", exist_ok=True)
+
+            temp_path = os.path.join("temp_cv", cv_file.filename)
+            with open(temp_path, "wb") as f:
+                f.write(await cv_file.read())
+
+            content = extract_resume(temp_path)
+
+        elif input_text:
+            print("📝 Processing CV text input")
+            content = input_text.strip()
+
+        else:
+            raise HTTPException(status_code=400, detail="Provide CV file or text input")
+
+        if not content.strip():
+            raise HTTPException(status_code=400, detail="Empty CV content")
+
+        # =========================
+        # 2. LLM CV PARSING
+        # =========================
+        print("🧠 Extracting CV fields using LLM...")
+        cv_data = extract_field_cv(content)
+
+        raw_skills = cv_data.get("skillset", [])
+        print("=========================================")
+        print(raw_skills)
+        print("=========================================")
+
+        if isinstance(raw_skills, str):
+            raw_skills = [s.strip() for s in raw_skills.split(",")]
+
+        resume_skills = [
+            s.strip().lower()
+            for s in raw_skills
+            if isinstance(s, str) and s.strip()
+        ]
+
+        if not resume_skills:
+            cv_data["matching_score"] = 0
+            cv_data["matched_skills"] = []
+            cv_data["missing_skills"] = []
+            return {
+                "message": "CV parsed but no skills found",
+                "data": cv_data
+            }
+
+        # =========================
+        # 3. LOAD JD SKILLS
+        # =========================
+        jd_file_path = "output/cv_data/cv_data.json"
+
+        jd_skills = []
+
+        if os.path.exists(jd_file_path):
+            with open(jd_file_path, "r", encoding="utf-8") as f:
+                jd_json = json.load(f)
+
+            raw_skills = jd_json.get("skillset", "")
+
+            if isinstance(raw_skills, str):
+                jd_skills = [
+                    s.strip().lower()
+                    for s in raw_skills.split(",")
+                    if s.strip()
+                ]
+            if isinstance(raw_skills, list):
+                jd_skills = [s.strip().lower() for s in raw_skills if s]
+
+        if not jd_skills:
+            return {
+                "message": "JD skills not found",
+                "data": cv_data
+            }
+        
+        print("🔍 Calculating skill similarity...")
+
+        jd_embeddings = embeddings.encode(jd_skills)
+        resume_embeddings = embeddings.encode(resume_skills)
+
+        similarity_matrix = cosine_similarity(jd_embeddings, resume_embeddings)
+        print(similarity_matrix)
+        matched_scores = []
+        # matched_details = {}
+        # matched_skills = []
+        # missing_skills = []
+
+        for i, jd_skill in enumerate(jd_skills):
+            best_idx = int(np.argmax(similarity_matrix[i]))
+            best_score = float(similarity_matrix[i][best_idx])
+
+            matched_resume_skill = resume_skills[best_idx]
+
+            # matched_details[jd_skill] = {
+            #     "matched_with": matched_resume_skill,
+            #     "score": round(best_score, 3)
+            # }
+
+            matched_scores.append(best_score)
+
+            # if best_score >= 0.5:
+            #     matched_skills.append(jd_skill)
+            # else:
+            #     missing_skills.append(jd_skill)
+
+        final_score = (
+            float((sum(matched_scores) / len(matched_scores)) * 100)
+            if matched_scores else 0.0
+        )
+
+        # =========================
+        # 5. ATTACH RESULTS
+        # =========================
+        skills_json = {
+            "matching_score": final_score,
+            # "matched_skills": matched_skills,
+            # "missing_skills": missing_skills,
+            # "matched_details": matched_details
+        }
+        print("saving cv data....")
+        os.makedirs("output/cv_data", exist_ok=True)
+
+        file_path = os.path.join("output/cv_data", "cv_data.json")
+
+        with open(file_path, "w", encoding="utf-8") as f:
+            json.dump(cv_data, f, indent=4, ensure_ascii=False)
+
+        def safe_decimal(value):
+            if value is None:
+                return None
+            text = str(value).strip()
+            if text == "":
+                return None
+            cleaned = re.sub(r"[^0-9.\-]", "", text)
+            if cleaned in ["", "-", ".", "-."]:
+                return None
+            try:
+                return float(cleaned)
+            except ValueError:
+                return None
+
+        # db_entry = CV(
+        #     idjob_description=idjob_description,
+        #     candidate_name=cv_data.get("name"),
+        #     total_experience=cv_data.get("years_of_experience"),
+        #     current_location="banglore",
+        #     email_id=cv_data.get("email"),
+        #     phone_number=cv_data.get("phone_number"),
+        #     skillset=raw_skills,
+        #     work_type_preference="HYbrid",
+        #     engagement_type="full time",
+        #     current_company=cv_data.get("current_company"),
+        #     notice_period_status=None,
+        #     notice_period_days=None,
+        #     relevant_exp=None,
+        #     current_ctc=None,
+        #     expected_ctc=None,
+        #     score=final_score
+        # )
+        # db.add(db_entry)
+        # db.commit()
+        # db.refresh(db_entry)
+        print(f"💾 CV data saved at: {file_path}")
+        # =========================
+        # 6. RETURN RESPONSE
+        # =========================
+        return {
+            # "message": "CV parsed and matched successfully",``
+            # "jd_id": idjob_description,
+            # "matching_score": final_score,
+            # "matched_skills": matched_skills,
+            # "missing_skills": missing_skills,
+            "final_score":final_score,
+            "Jobdesc_id": idjob_description,
+            # "cv_id": db_entry.id_cv,
+            "data": cv_data
+        }
+
+    except Exception as e:
+        print("❌ CV Extraction Error:", str(e))
+        raise HTTPException(status_code=500, detail=str(e))
+
+def parse_date(date_str):
+    if date_str:
+        try:
+            return datetime.strptime(date_str, "%Y-%m-%d").date()
+        except:
+            return None
+    return None
+
+
+def parse_json(value):
+    if value:
+        try:
+            return json.loads(value)
+        except:
+            return []
+    return []
+
+def clean_experience(value):
+    if not value:
+        return None
+    try:
+        return float(str(value).replace("Years", "").strip())
+    except:
+        return None
+
+@app.post("/api/candidate-save")
+def CandidateDataSave(
+    candidate_name: str = Form(None),
+    email_id: str = Form(None),
+    phone_number: str = Form(None),
+
+    total_experience: float = Form(None),
+
+    current_company: str = Form(None),
+    current_location: str = Form(None),
+
+    notice_period_status: str = Form(None),
+    notice_period_days: int = Form(None),
+
+    last_working_days: str = Form(None),
+    joining_date: str = Form(None),
+
+    id_meducation: int = Form(None),
+    completion_date: int = Form(None),
+    education_marks: str = Form(None),
+
+    willing_to_relocate: str = Form(None),
+    work_type_preference: str = Form(None),
+
+    id_mengagement_type: int = Form(None),
+    id_mcandidate_source: int = Form(None),
+    id_partner: int = Form(None),
+
+    skillset: str = Form(None),
+
+    current_ctc: float = Form(None),
+    expected_ctc: float = Form(None),
+
+    position: str = Form(None),
+    notes: str = Form(None),
+    cv_file_path: str = Form(None),
+
+    created_by: int = Form(None),
+    updated_by: int = Form(None),
+
+    status_flag: int = Form(1),
+
+    db: Session = Depends(get_db)
+):
+    # ----------------------------
+    # Load fallback JSON safely
+    # ----------------------------
+    try:
+        with open("output/cv_data/cv_data.json", "r") as f:
+            candidate_datas = json.load(f)
+    except Exception:
+        candidate_datas = {}
+
+    education = candidate_datas.get("education", [])
+    edu = education[0] if education else {}
+    cgpa_or_percentage = edu.get("cgpa_or_percentage")
+
+    # ----------------------------
+    # Safe JSON parse
+    # ----------------------------
+    try:
+        skillset_data = json.loads(skillset) if skillset else None
+    except Exception:
+        skillset_data = None
+
+    if not skillset_data:
+        skillset_data = candidate_datas.get("skillset", [])
+
+    # ----------------------------
+    # Safe date parsing
+    # ----------------------------
+    def parse_date_safe(date_str):
+        if not date_str:
+            return None
+        try:
+            return datetime.strptime(date_str, "%Y-%m-%d").date()
+        except Exception:
+            return None
+
+    # ----------------------------
+    # Candidate object
+    # ----------------------------
+    candidate = Candidate(
+        candidate_name=candidate_name or candidate_datas.get("name", ""),
+        email_id=email_id or candidate_datas.get("email", ""),
+        phone_number=phone_number or candidate_datas.get("phone_number", ""),
+
+        total_experience = clean_experience(total_experience or candidate_datas.get("years_of_experience")),
+
+        current_company=current_company or candidate_datas.get("current_company"),
+        current_location=current_location,
+
+        notice_period_status=notice_period_status,
+        notice_period_days=notice_period_days,
+
+        last_working_days=parse_date_safe(last_working_days),
+        joining_date=parse_date_safe(joining_date),
+
+        id_meducation=id_meducation,
+        id_mengagement_type=id_mengagement_type,
+        id_mcandidate_source=id_mcandidate_source,
+        id_partner=id_partner,
+
+        completion_date=completion_date,
+        education_marks=education_marks or cgpa_or_percentage,
+
+        willing_to_relocate=willing_to_relocate,
+        work_type_preference=work_type_preference,
+
+        skillset=skillset_data,
+
+        current_ctc=current_ctc,
+        expected_ctc=expected_ctc,
+
+        position=position or candidate_datas.get("position"),
+        notes=notes,
+        cv_file_path=cv_file_path,
+
+        created_by=created_by,
+        updated_by=updated_by,
+
+        status_flag=status_flag
+    )
+
+    # ----------------------------
+    # DB Save
+    # ----------------------------
+    db.add(candidate)
+    db.commit()
+    db.refresh(candidate)
+
+    return {
+        "message": "Candidate saved successfully",
+        "id_candidate": candidate.id_candidate
+    }
+
+def normalize(skill: str) -> str:
+    if not skill:
+        return ""
+
+    # Lowercase
+    skill = skill.lower()
+
+    # Replace underscores & hyphens with space
+    skill = re.sub(r"[_\-]", " ", skill)
+
+    # Remove special characters (keep letters, numbers, spaces, +, #)
+    skill = re.sub(r"[^a-z0-9+#\s]", "", skill)
+
+    # Remove extra spaces
+    skill = re.sub(r"\s+", " ", skill).strip()
+
+    return skill
+
+def matched_score(skills_matching_score):
+    matched_scores = []
+    for row in skills_matching_score:
+        best_score = max(row)
+        matched_scores.append(best_score)
+    sum_matched_score = sum(matched_scores)
+    len_matched_score = len(matched_scores)
+    match_score = (sum_matched_score/len_matched_score)*100
+    match_score_int = int(round(match_score))
+    return match_score_int
+
+def Analysis_score(
+    skills_matching_score,
+    jd_skills,
+    candidate_skills,
+    role_score,
+    experience_score,
+    location_score,
+    jd_role,
+    candidate_role,
+    jd_exp,
+    cv_exp,
+    jd_location,
+    cv_location
+):
+    import numpy as np
+    import os
+    import json
+
+    score_analysis = []
+    best_scores = []
+
+    # ---------------- SKILLS ----------------
+    for i, row in enumerate(skills_matching_score):
+        row = np.array(row)
+
+        best_idx = int(np.argmax(row))
+        best_score = float(row[best_idx])
+
+        best_scores.append(best_score)
+
+        all_matches = []
+        for j, score in enumerate(row):
+            all_matches.append({
+                "candidate_skill": candidate_skills[j],
+                "score": int(round(float(score) * 100))
+            })
+
+        all_matches.sort(key=lambda x: x["score"], reverse=True)
+
+        score_analysis.append({
+            "jd_skill": jd_skills[i],
+            "best_match": candidate_skills[best_idx],
+            "best_score": int(round(best_score * 100)),
+            "all_matches": all_matches
+        })
+
+    # ---------------- ROLE ----------------
+    role_score_int = int(round(float(role_score)))
+
+    score_analysis.append({
+        "section": "ROLE",
+        "jd_role": jd_role,
+        "candidate_role": candidate_role,
+        "role_score": role_score_int,
+        "comment":
+            "Strong match" if role_score_int >= 70 else
+            "Moderate match" if role_score_int >= 40 else
+            "Weak role match"
+    })
+
+    # ---------------- EXPERIENCE ----------------
+    experience_score_int = int(round(float(experience_score)))
+
+    score_analysis.append({
+        "section": "EXPERIENCE",
+        "jd_experience": jd_exp,
+        "candidate_experience": cv_exp,
+        "experience_score": experience_score_int,
+        "comment":
+            "Good match" if experience_score_int >= 80 else
+            "Under qualified" if cv_exp < jd_exp else
+            "Over qualified"
+    })
+
+    # ---------------- LOCATION ----------------
+    location_score_int = int(round(float(location_score)))
+
+    score_analysis.append({
+        "section": "LOCATION",
+        "jd_location": jd_location,
+        "candidate_location": cv_location,
+        "location_score": location_score_int,
+        "comment":
+            "Good location match" if location_score_int >= 70 else
+            "Moderate location match" if location_score_int >= 40 else
+            "Location mismatch"
+    })
+
+    # ---------------- FINAL SCORE (WEIGHTED) ----------------
+    skills_score = int(round((sum(best_scores) / len(best_scores)) * 100)) if best_scores else 0
+
+    final_score = int(round(
+        (skills_score * 0.60) +
+        (experience_score_int * 0.25) +
+        (role_score_int * 0.25) +
+        (location_score_int * 0.20)
+    ))
+
+    # ---------------- SAVE FILE ----------------
+    output_path = "output/cv_data/score_analysis.json"
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(score_analysis, f, indent=4)
+
+    return {
+        "final_score": int(round(final_score)),
+        "score_analysis": score_analysis
+    }
+
+def experience_to_months(exp):
+    if not exp:
+        return 0
+    exp = str(exp).strip()
+    exp = exp.replace("–", "-").replace("—", "-")
+    if "-" in exp:
+        years, months = exp.split("-")
+        return int(years)
+    if "." in exp:
+        years, months = exp.split(".")
+        return int(years)
+    return int(exp)
+
+def experience_score(jd_y, cv_y):
+
+    if not jd_y:
+        return 100
+
+    if cv_y >= jd_y:
+        gap = cv_y - jd_y
+
+        if gap == 0:
+            return 100
+        elif gap == 1:
+            return 95
+        elif gap == 2:
+            return 90
+        elif gap == 3:
+            return 85
+        else:
+            return 80   # overqualified penalty
+
+    gap = jd_y - cv_y
+
+    if gap == 1:
+        return 90
+    elif gap == 2:
+        return 80
+    elif gap == 3:
+        return 70
+    elif gap == 4:
+        return 60
+    else:
+        return 50
+
+@app.post("/api/JdCandidateMapping")
+def Jd_Candidate_Mapping(
+    candidate_id: Optional[str] = Query(None),
+    jd_id: Optional[str] = Query(None),
+    status_flag:Optional[str] = Query(None),
+    created_by: Optional[int] = Query(None),
+    updated_by: Optional[int] = Query(None),
+    db: Session = Depends(get_db),
+):
+    candidate = db.query(Candidate).filter(Candidate.id_candidate == candidate_id).first()
+    jobdescription = db.query(JobDescription).filter(JobDescription.idjob_description == jd_id).first()
+# ---------------- LOCATION ----------------
+    candidate_location = candidate.current_location
+    jd_location = jobdescription.location
+
+    candidate_loc_normalization = candidate_location.lower().strip() if candidate_location else ""
+    jd_loc_normalization = jd_location.lower().strip() if jd_location else ""
+    candidate_loc_emb = embeddings.encode(candidate_loc_normalization)
+    jd_loc_emb = embeddings.encode(jd_loc_normalization)
+    location_score = cosine_similarity(
+        [candidate_loc_emb],
+        [jd_loc_emb]
+    )[0][0] * 100
+    print("Candidate Location:",candidate_loc_normalization)
+    print("JD Location:",jd_loc_normalization)
+    print("location score:",location_score)
+
+# ---------------- ROLE ----------------
+    candidate_position = candidate.position
+    jd_position = jobdescription.job_title
+    cand_pos_normal = (candidate_position or "").lower().strip()
+    jd_pos_normal = (jd_position or "").lower().strip()
+    cand_pos_emb = embeddings.encode(cand_pos_normal)
+    jd_pos_emb = embeddings.encode(jd_pos_normal)
+    sim_pos = cosine_similarity(
+        [jd_pos_emb],
+        [cand_pos_emb]
+    )[0][0] * 100
+
+    print("JD Position:", jd_pos_normal)
+    print("Candidate Position:", cand_pos_normal)
+    print("Position Score:", sim_pos)
+# ---------------- EXPERIENCE ----------------
+    candidate_yoe = candidate.total_experience
+    jd_yoe = jobdescription.years_of_experience
+    candidate_y =  experience_to_months(candidate_yoe)
+    jd_y =  experience_to_months(jd_yoe)
+    experience =  experience_score(jd_y, candidate_y)
+    print("JD Experience:",jd_yoe,"converting to year",jd_y)
+    print("candidate Experience:",candidate_yoe,"converting to year",candidate_y)
+    print("YOE Score:", experience)    
+
+#-------------Skills---------------------
+    jd_core_skills = jobdescription.core_skills
+    candidate_skillset = candidate.skillset
+    Jd_skills_normalization = [s.lower().strip() for s in jd_core_skills]
+    candidate_skills_normalization = [s.lower().strip() for s in candidate_skillset]
+    print("JD Skill Normalization: ",Jd_skills_normalization)
+    print("Candidate Skill Normalization: ",candidate_skills_normalization)
+    Jd_skills_embeddings = embeddings.encode(Jd_skills_normalization)
+    Cv_skills_ebeddings = embeddings.encode(candidate_skills_normalization)
+    skills_matching_score = cosine_similarity(Jd_skills_embeddings,Cv_skills_ebeddings)
+
+# ---------------- Match Score ----------------
+    matched_Score = matched_score(skills_matching_score)
+    final_match_score = (
+    matched_Score * 0.60 +
+    experience * 0.25 +
+    sim_pos * 0.25 +
+    location_score * 0.20
+)
+    match_score_int = int(round(final_match_score))
+# ---------------- Score Analysis ----------------
+    analysis_result = Analysis_score(
+    skills_matching_score,
+    Jd_skills_normalization,
+    candidate_skills_normalization,
+    sim_pos,                      # role_score
+    experience,                   # experience_score
+    location_score,              # location_score
+    jd_pos_normal,               # jd_role
+    cand_pos_normal,             # candidate_role
+    jd_y,                        # jd_exp (numeric)
+    candidate_y,                 # cv_exp (numeric)
+    jd_loc_normalization,        # jd_location
+    candidate_loc_normalization  # cv_location
+)
+    print(f"Matched Score: {match_score_int}%")
+    print("Final Score Analysis:",analysis_result["final_score"])
+    mapping = JdCandidateMapping(
+        idjob_description = jd_id,
+        id_candidate= candidate_id,
+        match_score= match_score_int,
+        score_analysis = analysis_result["final_score"],
+        status_flag = status_flag,
+        created_by =  created_by ,
+        updated_by = updated_by
+    )
+    db.add(mapping)
+    db.commit()
+    db.refresh(mapping)
+    return analysis_result['score_analysis']
 class CompanyCreate(BaseModel):
     company_name: str
     company_type: Optional[str] =Form(None)
@@ -1987,6 +2982,8 @@ class CompanyCreate(BaseModel):
     currency: Optional[str] = Form(None)
     website: Optional[str] = Form(None)
 
+# =================================================================
+    
 
 @app.post("/add-company")
 def add_company(
@@ -2689,39 +3686,15 @@ def comparingJDCV(db: Session = Depends(get_db)):
             "reason": f"JD requires {jd.get('education')} vs CV has {cv.get('education')}"
         }
  
-        # ----------------------------
-        # Role Matching
-        # ----------------------------
-        jd_role = jd.get("position", "").lower()
-        cv_roles = cv.get("position", [])
  
-        if isinstance(cv_roles, str):
-            cv_roles = [cv_roles]
- 
-        role_score = 0
- 
-        for role in cv_roles:
-            role = role.lower()
-            if jd_role == role:
-                role_score = 100
-            elif any(word in role for word in jd_role.split()):
-                role_score = max(role_score, 50)
-            else:
-                role_score = max(role_score, 20)
- 
-        role_level = "Excellent" if role_score >= 80 else "Moderate" if role_score >= 50 else "Weak"
- 
-        category_summary["Role / Position"] = {
-            "level": role_level,
-            "score": role_score,
-            "reason": f"JD role '{jd.get('position')}' vs CV role '{cv.get('position')}'"
-        }
  
         # ----------------------------
         # Experience Matching
         # ----------------------------
-        jd_min, _ = parse_experience(jd.get("years_of_experience", ""))
-        _, cv_max = parse_experience(cv.get("years_of_experience", ""))
+        
+        jd_min, _ = parse_experience(jd.get("total_experience", ""))
+        _, cv_max = parse_experience(cv.get("total_experience", ""))
+ 
  
         if cv_max >= jd_min:
             exp_score = 100
@@ -2735,6 +3708,7 @@ def comparingJDCV(db: Session = Depends(get_db)):
         category_summary["Experience"] = {
             "level": exp_level,
             "score": exp_score,
+            "reason": f"JD requires {jd.get('total_experience')} vs CV has {cv.get('total_experience')}",
             "reason": f"JD requires {jd.get('years_of_experience')} vs CV has {cv.get('years_of_experience')}"
         }
  
@@ -2748,7 +3722,7 @@ def comparingJDCV(db: Session = Depends(get_db)):
         total_matched_skills = 0
  
         for cat, data in category_summary.items():
-            if cat not in ["Education", "Role / Position", "Experience"]:
+            if cat not in ["Education", "Experience"]:
                 total_matched_skills += len(data["matched"])
  
         if total_matched_skills >= 1:
@@ -2857,6 +3831,38 @@ def parse_date(date_str):
    
  
 # ======================================================
+@app.post("api/cvs")
+def save_analyze_match():
+    print("📁 Fetching CV data from JSON file...")
+    CV_FILE_PATH = "output/cv_data/cv_data.json"
+    try:
+        # Check file exists
+        if not os.path.exists(CV_FILE_PATH):
+            raise HTTPException(status_code=404, detail="CV JSON file not found")
+
+        # Read JSON file
+        with open(CV_FILE_PATH, "r", encoding="utf-8") as file:
+            data = json.load(file)
+
+        # Extract required fields safely
+        response = {
+            "matching_score": data.get("matching_score", 0),
+            "matched_skills": data.get("matched_skills", []),
+            "missing_skills": data.get("missing_skills", [])
+        }
+
+        return {
+            "status": "success",
+            "data": response
+        }
+
+    except json.JSONDecodeError:
+        raise HTTPException(status_code=500, detail="Invalid JSON format in cv.json")
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @app.post("/upload_resume_DB")
 async def save_resume(
     Resume: UploadFile = File(...),
@@ -2891,7 +3897,6 @@ def get_all_resumes(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    from database.resume_storage import Resume_Storage
     JD_Path = os.path.join(OUTPUT_FOLDER,"JD_structure/jd_output.json")
     with open(JD_Path, "r", encoding="utf-8") as f:
         jd = json.load(f)
@@ -3119,3 +4124,452 @@ def extract_resume_keyword(file: UploadFile = File(None)):
         json.dump(resume_data, f, indent=4)
 
     return {"data": resume_data}
+
+def normalize_agent(skills):
+    prompt = f"""
+    You are a Skill Normalization Agent.
+
+    Task:
+    - Standardize skill names
+    - Fix spelling variations
+    - Remove duplicates
+    - Return ONLY JSON list
+
+    Input:
+    {skills}
+    """
+
+    response = llm.invoke(prompt)
+
+    cleaned = response.replace("```json", "").replace("```", "").strip()
+    return json.loads(cleaned)
+
+def categorizer_agent(normalized_skills):
+    prompt = f"""
+    You are a Skill Categorization Agent.
+
+    Task:
+    Group skills into meaningful categories like:
+    - Frontend
+    - Backend
+    - Data Engineering
+    - DevOps
+    - Cloud
+    - AI/ML
+
+    Rules:
+    - Do not invent skills
+    - Output STRICT JSON format
+
+    Input:
+    {normalized_skills}
+    """
+
+    response = llm.invoke(prompt)
+
+    cleaned = response.replace("```json", "").replace("```", "").strip()
+    return json.loads(cleaned)
+
+def partner_match_agent(grouped_skills, partner_skills):
+    prompt = f"""
+    You are a Matching Agent.
+
+    Task:
+    Compare JD grouped skills with partner skills and return:
+    - match_score (0 to 100)
+    - matched categories
+    - missing skills
+
+    Input JD:
+    {grouped_skills}
+
+    Input Partners:
+    {partner_skills}
+
+    Output STRICT JSON.
+    """
+
+    response = llm.invoke(prompt)
+
+    cleaned = response.replace("```json", "").replace("```", "").strip()
+    return json.loads(cleaned)
+
+# ============================
+def map_roles_to_skills_llm(role):
+    prompt = f"""
+    #role
+    you are a expert industry skill extraction using the role.
+    #task
+    you are task is to extract technical skills related to role
+    #follow the rules
+    1. dont add other role skills
+    2. avoid hallucination
+    3. extract every skills related to the role 
+    4. include only real word industry skills.
+    5. must cover all categories
+    6. Avoid duplicates and generic words like "Technology", "IT skills".
+    7. Only include skills actually used in industry job roles.
+    8. If role is AI Engineer → MUST include LLM or GenAI-related skills.
+    #input
+    {role}
+    # OUTPUT
+    Return ONLY JSON array
+"""
+    # response = llm.invoke(prompt)
+    response = client.chat.completions.create(
+        model=MODEL_NAME,
+        messages=[
+            {"role": "system", "content": "You are a senior ATS skill extraction engine."},
+            {"role": "user", "content": prompt}
+        ],
+        temperature=0.2
+    )
+
+    content = response.choices[0].message.content
+    cleaned = content.strip()
+    # cleaned = response.strip() if hasattr(response, 'strip') else str(response).strip()
+    # cleaned = cleaned.replace("```json", "").replace("```", "").strip()
+
+    try:
+        skills = json.loads(cleaned)
+
+        if isinstance(skills, list):
+            return skills
+        else:
+            print("Response is not a JSON array:", cleaned)
+            return []   # 🔥 FIX
+
+    except json.JSONDecodeError:
+        array_match = re.search(r'\[(.*?)\]', cleaned, re.DOTALL)
+
+        if array_match:
+            try:
+                skills = json.loads(array_match.group())
+                print(f"{role}:{skills}")
+                return skills
+            except json.JSONDecodeError:
+                skills = re.findall(r'"([^"]+)"', array_match.group(1))
+                print(skills)
+                return skills
+
+        else:
+            print("No JSON array found in response:", cleaned)
+            return []   # 🔥 FIX
+    
+def normalize_skills(skills):
+    return [skill.strip().lower() for skill in skills]
+def normalize_city(city: str):
+    if not city:
+        return ""
+
+    city = city.strip().lower()
+
+    mapping = {
+        "bangalore": "bengaluru",
+        "bengaluru": "bengaluru",
+        "bombay": "mumbai",
+        "mumbai": "mumbai",
+        "madras": "chennai",
+        "chennai": "chennai",
+    }
+
+    return mapping.get(city, city)
+
+def location_score(jd_city, partner_cities, weight=2):
+
+    jd_city = normalize_city(jd_city)
+
+    scores = []
+
+    for city in partner_cities:
+        city = normalize_city(city)
+
+        if jd_city == city:
+            scores.append(weight)
+        else:
+            scores.append(1)   
+    return scores
+
+@app.post("/pattern_skill_mapping")
+def pattern_skill_mapping(jdid: int, db: Session = Depends(get_db)):
+
+    partners = db.query(Partner).all()
+    partner_locations = db.query(MCity).all()
+    partner_location_cities = []
+    for office in partner_locations:
+        if office.city_name:
+            city = office.city_name.strip().lower()
+            partner_location_cities.append(city)
+
+    jobdescription = db.query(JobDescription).filter(
+        JobDescription.idjob_description == jdid
+    ).first()
+
+    jd_loction = jobdescription.location
+    jd_loction = jd_loction.strip().lower()
+
+
+    jd_skills = jobdescription.skillset  # this is list
+    jd_skills = [s.strip().lower() for s in jd_skills]
+    jd_text = " ".join(jd_skills)        # convert to string
+    print("JDSKill:",jd_text)
+    jd_emb = embeddings.encode(jd_text)  # single vector
+    jd_loc_emb = embeddings.encode([jd_loction])
+
+#   Location
+    partner_locations = db.query(MCity).all()
+
+    partner_location_cities = [
+        office.city_name for office in partner_locations if office.city_name
+    ]
+
+    location_scores = location_score(
+        jd_loction,
+        partner_location_cities,
+        weight=2
+    )
+    # location_scores = []
+    # for loc in partner_location_cities:
+    #     loc = loc.strip().lower()
+    #     if jd_loction == loc:
+    #         score =2
+    #     else:
+    #         score = 1 
+    #     location_scores.append(score)
+    
+#  Skills
+    all_results = []
+    i = 0
+    for partner in partners:
+
+        role_skill_map = {}
+
+        for role in partner.functions:
+            role = role.lower()
+            skills = map_roles_to_skills_llm(role)
+            i += 1
+            print("Convert Partner Role to SKill",i)
+            print(f"{role}: {skills}")
+            skill_scores = []
+            for skill in skills:
+                skill = skill.strip().lower()
+                skill_emb = embeddings.encode(skill)
+                score = float(cosine_similarity([jd_emb], [skill_emb])[0][0])
+                skill_scores.append(score)
+            if len(skill_scores) > 0:
+                avg_score = sum(skill_scores) / len(skill_scores)
+            else:
+                avg_score = 0
+            final_score = 5 + (avg_score * 5)
+            # final_score = (sum(skill_scores) / len(skill_scores)) * 10
+            role_skill_map[role] = round(final_score, 2)
+
+        all_results.append({
+            # "partner_id": partner.idpartner,
+            "mapped_skills": role_skill_map
+        })
+    print("JDLocation:",jd_loction)
+    print("partner location:",partner_location_cities)
+    return {
+        "all_result":all_results,
+        "location_score":location_scores,
+        "JDID":jdid
+    }
+
+# =====================================================
+# templet
+# ======================================================
+def parse_resume_with_llm(clean_text: str, llm, json_schema) -> dict:
+    prompt = f"""
+       You are a professional resume parser.
+
+       Extract information from the resume text below and return ONLY a valid JSON object
+       that strictly matches this schema:
+
+       {json.dumps(json_schema, indent=4)}
+
+       IMPORTANT:
+       - If no explicit summary heading exists, extract the first descriptive paragraph before Skills or Experience as summary.
+       - Do not return empty summary if descriptive text exists at the top.
+
+       IMPORTANT GLOBAL RULES:
+       - Extract ONLY information that exists in the resume text.
+       - NEVER create or assume data.
+       - NEVER use placeholder values like "John Doe".
+       - Preserve original wording exactly as in resume.
+       - If a section is missing, return an empty array [].
+       - Output ONLY valid JSON. No explanations. No markdown. No comments.
+
+
+       =====================
+       1. NAME & PRIMARY SKILLS
+       =====================
+       - Name: Extract the full name exactly as written in the resume (first occurrence at top).
+
+      - Primary Skill Set (Title):
+     Extract ONLY the short headline skill set that appears next to or immediately below the candidate name.
+
+     Examples:
+     - "IT Procurement and Vendor Management"
+     - "Staffing Solutions, Vendor Development & Management, Team Management"
+
+     Rules:
+     - Must be a short phrase (1 line only).
+     - Do NOT extract long comma-separated skill lists.
+     - Do NOT extract bullet-point skill sections.
+     - Do NOT extract Skills section content.
+     - Prefer the line near the candidate name/header.
+     - Preserve wording exactly as in the resume.
+     - If not found, return empty string "".
+
+       =====================
+       3. PROFESSIONAL EXPERIENCE
+       =====================
+       - Detect job roles from "Experience" or "Professional Experience" section.
+       - FORCE: 1 job role = 1 object.
+       - DO NOT merge multiple job roles into a single object.
+       - Order experiences in descending order (current job first).
+
+       For each job:
+       - job_role
+       - department (if present)
+       - duration
+       - project_description → bullet points
+       - roles_and_responsibilities → bullet points
+
+
+       =====================
+       4. SKILLS
+       =====================
+       - Look for headings:
+         "Skills", "Key Skills", "Technical Skills", "Skill Set", "Core Skills"
+
+       - Extract ALL lines after the heading until one of these headings appears:
+         "Certifications"
+         "Education"
+         "Personal Information"
+         "Projects"
+         "Work Experience"
+         "Professional Experience"
+
+       Rules:
+       - Each bullet or full line = ONE array item.
+       - Keep category labels.
+       - Do NOT split comma-separated values.
+       - Preserve punctuation and case.
+       - Flatten into single array.
+       - If missing, return [].
+
+
+       =====================
+       5. TOOLS & TECHNOLOGIES
+       =====================
+       - Extract any tools, platforms, software, or technologies mentioned under:
+         "Tools", "Technologies", "Technical Skills", "Environment", "Platforms".
+       - Return as array.
+       - If missing, return [].
+
+
+       =====================
+       6. CERTIFICATIONS
+       =====================
+       - Look for headings:
+         "Certifications", "Certs"
+
+       - Extract all lines until next section heading:
+         "Education"
+         "Skills"
+         "Work Experience"
+         "Professional Experience"
+         "Projects"
+
+
+       =====================
+       7. EDUCATION
+       =====================
+       - Detect headings: "Education", "Professional Qualification"
+       - Extract all sentences or paragraphs exactly as written.
+       - Do NOT swap degree and institution.
+       - Do NOT invent any data.
+       - Preserve order and wording.
+       - Return as array of dictionaries with keys: degree, institution, passout_year
+       - If any field is missing, fill with "Not Provided" 
+
+
+       =====================
+       RESUME TEXT
+       =====================
+       \"\"\"{clean_text}\"\"\"
+
+
+       =====================
+       OUTPUT FORMAT
+       =====================
+       Return ONLY a valid JSON object following the schema.
+       Do not add explanations.
+       Do not add markdown.
+       Do not add comments.
+       """
+    # raw_response = llm.invoke(prompt)
+    response = client.chat.completions.create(
+        model=MODEL_NAME,
+        messages=[
+            {"role": "user", "content": prompt}
+        ],
+        temperature=0.2
+    )
+
+    raw_response = response.choices[0].message.content
+    print("===== RAW LLM RESPONSE =====")
+    print(raw_response)
+
+    json_match = re.search(r"\{.*\}", raw_response, re.DOTALL)
+    if not json_match:
+        return json_schema
+
+    try:
+        data = json.loads(json_match.group(0))
+    except json.JSONDecodeError:
+        return json_schema
+
+    # Normalize empty fields
+    data.setdefault("skills_set", [])
+    data.setdefault("summary", [])
+    data.setdefault("skills", [])
+    data.setdefault("certifications", [])
+    data.setdefault("education", [])
+
+    # If skills_set is empty but skills has values, copy skills to skills_set
+    if not data["skills_set"] and data["skills"]:
+        data["skills_set"] = data["skills"].copy()
+
+    ps = data.get("professional_summary", {})
+    ps.setdefault("years_of_experience", "")
+    ps.setdefault("experience", [])
+
+    return data
+
+
+
+@app.post("/compare_input_resume_with_jd")
+async def compare_output_resume_with_jd(Resume: UploadFile = File(...)):
+    resumefilename = Resume.filename
+    ext = os.path.splitext(resumefilename)[1].lower()
+    if ext not in [".pdf", ".docx"]:
+        raise HTTPException(status_code=400, detail="Only PDF and DOCX resume files are allowed")
+    global selected_company
+    company_selected =  selected_company
+    resume_file_path = os.path.join(UPLOAD_FOLDER, resumefilename)
+    with open(resume_file_path, "wb") as f:
+            content = await Resume.read()
+            f.write(content)
+    print("Extracting the resume .pdf / .docx file...")
+    resume_text = extract_resume(resume_file_path)
+    json_schema = json_structure()
+    structured_resume_prompt = parse_resume_with_llm(resume_text,llm, json_schema)
+    structured_json_path = os.path.join(OUTPUT_FOLDER,"structured_resume.json")
+    with open(structured_json_path,"w") as f:
+        json.dump(structured_resume_prompt,f,indent=4)
+    print("Converting structured Resume to PDF Format......")
+    create_kpmg_template_pdf(structured_resume_prompt, company_selected)
+    return "successfully convert resume into structured format"

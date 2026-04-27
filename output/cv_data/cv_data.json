@@ -1,0 +1,45 @@
+{
+    "name": "JAMSHEER B R",
+    "domain": "",
+    "position": "Frontend Developer",
+    "years_of_experience": "3+",
+    "email": "jamsheerjamshi1998@gmail.com",
+    "phone_number": "+91 98806 86768",
+    "skillset": [
+        "React.js",
+        "Next.js",
+        "TypeScript",
+        "JavaScript (ES6+)",
+        "HTML5",
+        "CSS3",
+        "Tailwind CSS",
+        "Material UI",
+        "Framer Motion",
+        "Redux Toolkit",
+        "RTK Query",
+        "Context API",
+        "Storybook",
+        "Node.js",
+        "Express.js",
+        "GraphQL",
+        "MongoDB",
+        "PostgreSQL",
+        "Jest",
+        "React Testing Library",
+        "Git",
+        "GitHub",
+        "Webpack",
+        "Babel",
+        "npm",
+        "Yarn"
+    ],
+    "education": [
+        {
+            "degree_name": "Bachelor of Engineering",
+            "year_of_passout": "2021",
+            "cgpa_or_percentage": ""
+        }
+    ],
+    "work_preference": "",
+    "current_company": "Hello Mentor Pvt. Ltd"
+}

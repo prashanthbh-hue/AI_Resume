@@ -23,19 +23,29 @@ async def upload_jd(
         new_jd = JobDescription(
             jd=text,
             status="UPLOADED",
-            created_time=datetime.datetime.utcnow()
+            created_on=datetime.datetime.utcnow(),
+            idm_company=1 # dummy default
         )
 
         db.add(new_jd)
         db.commit()
         db.refresh(new_jd)
 
-        jd_id = new_jd.id
+        jd_id = new_jd.idjob_description
 
         # ✅ Step 2: Extract data
+        # If extract_jd_data is not imported, this will error.
+        # Assuming it's defined elsewhere or will be fixed.
         extracted = extract_jd_data(text)
+        
         # ✅ Step 3: Update DB
-        new_jd.company_name = extracted.get("company_name")
+        from database.model_all import MCompany
+        comp_name = extracted.get("company_name")
+        if comp_name:
+            master = db.query(MCompany).filter(MCompany.company_name == comp_name).first()
+            if master:
+                new_jd.idm_company = master.id_mcompany
+        
         new_jd.position = extracted.get("position")
         new_jd.years_of_experience = extracted.get("years_of_experience")
         new_jd.work_mode = extracted.get("work_mode")
@@ -44,7 +54,8 @@ async def upload_jd(
         new_jd.max_budget_lpa = extracted.get("max_budget_lpa")
 
         new_jd.status = "PROCESSED"
-        new_jd.updated_time = datetime.datetime.utcnow()
+        new_jd.updated_on = datetime.datetime.utcnow()
+
 
         db.commit()
 

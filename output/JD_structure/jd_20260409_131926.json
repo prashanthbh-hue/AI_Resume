@@ -1,0 +1,44 @@
+{
+    "company_name": "",
+    "job_title": "Senior Java Developer (JavaFX / Microservices \u2013 Healthcare Domain)",
+    "employment_type": "Full-time",
+    "years_of_experience": "10+ years",
+    "number_of_resources": null,
+    "number_of_openings": null,
+    "location": "[Bangalore / Hybrid]",
+    "min_budget_lpa": null,
+    "max_budget_lpa": null,
+    "work_arrangement": "Hybrid",
+    "education": [],
+    "good_skills": [
+        "10+ years of strong experience in Java development (including modern Java versions)",
+        "Hands-on experience with JavaFX for UI development",
+        "Strong experience in REST API development and microservices architecture",
+        "Expertise in Hibernate/JPA and database query optimization",
+        "Solid understanding of dependency injection principles",
+        "Experience with Google Guice or similar frameworks (Spring DI, etc.), or willingness to learn Guice",
+        "Good understanding of software design patterns and architecture"
+    ],
+    "additional_skills": [
+        "Experience working on healthcare applications (e.g., EMR/EHR, medical devices, imaging, or clinical workflows)",
+        "Understanding of healthcare data standards (HL7, FHIR, DICOM is a plus)",
+        "Familiarity with regulatory and compliance requirements in healthcare software",
+        "Experience with CI/CD pipelines, Git, and Agile/Scrum methodologies"
+    ],
+    "department": "",
+    "status": "active",
+    "expiry_date": null,
+    "core_skills": [
+        "Experience working on healthcare applications (e.g., EMR/EHR, medical devices, imaging, or clinical workflows)",
+        "Good understanding of software design patterns and architecture",
+        "Understanding of healthcare data standards (HL7, FHIR, DICOM is a plus)",
+        "Strong experience in REST API development and microservices architecture",
+        "Solid understanding of dependency injection principles",
+        "Experience with CI/CD pipelines, Git, and Agile/Scrum methodologies",
+        "Experience with Google Guice or similar frameworks (Spring DI, etc.), or willingness to learn Guice",
+        "Familiarity with regulatory and compliance requirements in healthcare software",
+        "10+ years of strong experience in Java development (including modern Java versions)",
+        "Expertise in Hibernate/JPA and database query optimization",
+        "Hands-on experience with JavaFX for UI development"
+    ]
+}

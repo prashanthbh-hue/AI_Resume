@@ -1,0 +1,39 @@
+{
+    "company_name": "Not Found",
+    "job_title": "Senior Java Developer (JavaFX / Microservices \u2013 Healthcare Domain)",
+    "employment_type": "Full-time",
+    "years_of_experience": "10+ years",
+    "number_of_resources": null,
+    "number_of_openings": null,
+    "location": "Bangalore, Karnataka, India",
+    "min_budget_lpa": null,
+    "max_budget_lpa": null,
+    "work_arrangement": "Hybrid",
+    "education": [
+        {
+            "degree_name": "Bachelor\u2019s or Master\u2019s degree in Computer Science, Engineering, or related field"
+        }
+    ],
+    "good_skills": [],
+    "additional_skills": [
+        "Java",
+        "Spring",
+        "Hibernate",
+        "Google Guice",
+        "CI/CD pipelines",
+        "Git",
+        "Agile/Scrum methodologies"
+    ],
+    "department": "Not Found",
+    "status": "active",
+    "expiry_date": null,
+    "core_skills": [
+        "Git",
+        "Spring",
+        "Google Guice",
+        "Hibernate",
+        "CI/CD pipelines",
+        "Java",
+        "Agile/Scrum methodologies"
+    ]
+}

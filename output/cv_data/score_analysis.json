@@ -1,0 +1,2687 @@
+[
+    {
+        "jd_skill": "react",
+        "best_match": "react.js",
+        "best_score": 88,
+        "all_matches": [
+            {
+                "candidate_skill": "react.js",
+                "score": 88
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 57
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 45
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 44
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 41
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 41
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 34
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 33
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 33
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 31
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 29
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 29
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 28
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 23
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 22
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 22
+            },
+            {
+                "candidate_skill": "github",
+                "score": 21
+            },
+            {
+                "candidate_skill": "git",
+                "score": 19
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 17
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 10
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 9
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": 5
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 5
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 1
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": -1
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": -5
+            }
+        ]
+    },
+    {
+        "jd_skill": "vue",
+        "best_match": "npm",
+        "best_score": 36,
+        "all_matches": [
+            {
+                "candidate_skill": "npm",
+                "score": 36
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 34
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 27
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 27
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 26
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 26
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 25
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": 24
+            },
+            {
+                "candidate_skill": "git",
+                "score": 23
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 22
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 21
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 19
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 19
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 17
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 17
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 17
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 17
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 16
+            },
+            {
+                "candidate_skill": "github",
+                "score": 16
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 15
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 12
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": 8
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 6
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 5
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 4
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 2
+            }
+        ]
+    },
+    {
+        "jd_skill": "next.js",
+        "best_match": "next.js",
+        "best_score": 100,
+        "all_matches": [
+            {
+                "candidate_skill": "next.js",
+                "score": 100
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 48
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 43
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 41
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": 39
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 33
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 31
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 31
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 27
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 26
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 22
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 21
+            },
+            {
+                "candidate_skill": "git",
+                "score": 20
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 18
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 18
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 18
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 17
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 16
+            },
+            {
+                "candidate_skill": "github",
+                "score": 16
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": 13
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 9
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 9
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 8
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 6
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 6
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 5
+            }
+        ]
+    },
+    {
+        "jd_skill": "typescript",
+        "best_match": "typescript",
+        "best_score": 100,
+        "all_matches": [
+            {
+                "candidate_skill": "typescript",
+                "score": 100
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": 46
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 42
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 39
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 37
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 33
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 30
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 28
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 27
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 26
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 23
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 22
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 18
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 17
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 17
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 17
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 16
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 14
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": 10
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 10
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 9
+            },
+            {
+                "candidate_skill": "github",
+                "score": 9
+            },
+            {
+                "candidate_skill": "git",
+                "score": 7
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 4
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 2
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 0
+            }
+        ]
+    },
+    {
+        "jd_skill": "redux toolkit",
+        "best_match": "redux toolkit",
+        "best_score": 100,
+        "all_matches": [
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 100
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 34
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 33
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": 31
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 26
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 23
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 23
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 22
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 21
+            },
+            {
+                "candidate_skill": "github",
+                "score": 19
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 18
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 17
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 16
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 14
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 12
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 12
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": 11
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 11
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 11
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 9
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 9
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 9
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 8
+            },
+            {
+                "candidate_skill": "git",
+                "score": 8
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 7
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 4
+            }
+        ]
+    },
+    {
+        "jd_skill": "tanstack query",
+        "best_match": "rtk query",
+        "best_score": 51,
+        "all_matches": [
+            {
+                "candidate_skill": "rtk query",
+                "score": 51
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 31
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 21
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 20
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": 14
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 14
+            },
+            {
+                "candidate_skill": "git",
+                "score": 12
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 11
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 10
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 10
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 9
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 9
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 8
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 8
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 7
+            },
+            {
+                "candidate_skill": "github",
+                "score": 6
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 4
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 3
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 3
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 1
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 1
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 1
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 0
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": -4
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": -7
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": -11
+            }
+        ]
+    },
+    {
+        "jd_skill": "zustand",
+        "best_match": "jest",
+        "best_score": 38,
+        "all_matches": [
+            {
+                "candidate_skill": "jest",
+                "score": 38
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 26
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 24
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 23
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 22
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 21
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": 20
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 19
+            },
+            {
+                "candidate_skill": "git",
+                "score": 17
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 16
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 14
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 13
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 11
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 10
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 8
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 8
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 8
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 8
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 8
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 8
+            },
+            {
+                "candidate_skill": "github",
+                "score": 8
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": 7
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 6
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 2
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 1
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 1
+            }
+        ]
+    },
+    {
+        "jd_skill": "openai api",
+        "best_match": "context api",
+        "best_score": 40,
+        "all_matches": [
+            {
+                "candidate_skill": "context api",
+                "score": 40
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 22
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 21
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 19
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 16
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 15
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 14
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 13
+            },
+            {
+                "candidate_skill": "github",
+                "score": 13
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 10
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 10
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 10
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 10
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 9
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 7
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 7
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 6
+            },
+            {
+                "candidate_skill": "git",
+                "score": 6
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 5
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 4
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": -1
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": -1
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": -2
+            },
+            {
+                "candidate_skill": "jest",
+                "score": -3
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": -4
+            },
+            {
+                "candidate_skill": "css3",
+                "score": -5
+            }
+        ]
+    },
+    {
+        "jd_skill": "anthropic api",
+        "best_match": "context api",
+        "best_score": 47,
+        "all_matches": [
+            {
+                "candidate_skill": "context api",
+                "score": 47
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 21
+            },
+            {
+                "candidate_skill": "github",
+                "score": 20
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 20
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 18
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 17
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 17
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 16
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 16
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 16
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 14
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 13
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 10
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 10
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 10
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 10
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 9
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 8
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 8
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 8
+            },
+            {
+                "candidate_skill": "git",
+                "score": 8
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": 5
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 3
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 3
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 0
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": -5
+            }
+        ]
+    },
+    {
+        "jd_skill": "langchain",
+        "best_match": "babel",
+        "best_score": 41,
+        "all_matches": [
+            {
+                "candidate_skill": "babel",
+                "score": 41
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 24
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 24
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 22
+            },
+            {
+                "candidate_skill": "git",
+                "score": 22
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 21
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 19
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 19
+            },
+            {
+                "candidate_skill": "github",
+                "score": 19
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 19
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 18
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 16
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 16
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 16
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": 15
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 15
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 15
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 15
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 12
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 12
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 12
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 6
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": 5
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 4
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 4
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 1
+            }
+        ]
+    },
+    {
+        "jd_skill": "vector databases",
+        "best_match": "mongodb",
+        "best_score": 31,
+        "all_matches": [
+            {
+                "candidate_skill": "mongodb",
+                "score": 31
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 29
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 28
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 24
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 20
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 20
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 19
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 19
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 18
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 17
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 16
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 15
+            },
+            {
+                "candidate_skill": "git",
+                "score": 15
+            },
+            {
+                "candidate_skill": "github",
+                "score": 13
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 12
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 11
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 11
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 10
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 8
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": 7
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 7
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 7
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 6
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 5
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 2
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": -1
+            }
+        ]
+    },
+    {
+        "jd_skill": "javascript",
+        "best_match": "javascript (es6+)",
+        "best_score": 72,
+        "all_matches": [
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 72
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 62
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 53
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 51
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 51
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": 44
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 40
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 36
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 27
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 25
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 25
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 22
+            },
+            {
+                "candidate_skill": "github",
+                "score": 22
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 19
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 18
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 17
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 17
+            },
+            {
+                "candidate_skill": "git",
+                "score": 17
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 17
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 16
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 15
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": 14
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 14
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 12
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 9
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 8
+            }
+        ]
+    },
+    {
+        "jd_skill": "es6+",
+        "best_match": "javascript (es6+)",
+        "best_score": 69,
+        "all_matches": [
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 69
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 32
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 28
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 27
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 25
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": 24
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 23
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 23
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 21
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 21
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 20
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 19
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 18
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 16
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 16
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 14
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": 11
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 11
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 10
+            },
+            {
+                "candidate_skill": "git",
+                "score": 9
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 8
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 7
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 7
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 7
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 6
+            },
+            {
+                "candidate_skill": "github",
+                "score": 5
+            }
+        ]
+    },
+    {
+        "jd_skill": "tailwind css",
+        "best_match": "tailwind css",
+        "best_score": 100,
+        "all_matches": [
+            {
+                "candidate_skill": "tailwind css",
+                "score": 100
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 50
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 22
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 21
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 15
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 13
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 13
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 13
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 11
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 11
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 10
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 10
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 7
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 6
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 5
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 5
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 5
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 5
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": 4
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 4
+            },
+            {
+                "candidate_skill": "github",
+                "score": 4
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 2
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 0
+            },
+            {
+                "candidate_skill": "git",
+                "score": 0
+            },
+            {
+                "candidate_skill": "babel",
+                "score": -4
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": -5
+            }
+        ]
+    },
+    {
+        "jd_skill": "styled components",
+        "best_match": "material ui",
+        "best_score": 48,
+        "all_matches": [
+            {
+                "candidate_skill": "material ui",
+                "score": 48
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 38
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": 34
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": 25
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 25
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 25
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 24
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 24
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 23
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 15
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 14
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 12
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 12
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 11
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 10
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 9
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 9
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 9
+            },
+            {
+                "candidate_skill": "github",
+                "score": 8
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 7
+            },
+            {
+                "candidate_skill": "git",
+                "score": 5
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 4
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": -1
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": -2
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": -2
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": -3
+            }
+        ]
+    },
+    {
+        "jd_skill": "git",
+        "best_match": "git",
+        "best_score": 100,
+        "all_matches": [
+            {
+                "candidate_skill": "git",
+                "score": 100
+            },
+            {
+                "candidate_skill": "github",
+                "score": 76
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 32
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 31
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 30
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 25
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 22
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 21
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 20
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 18
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 17
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": 16
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 15
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 14
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 13
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 12
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 10
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 10
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 10
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 8
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 8
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 7
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 5
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 2
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 1
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": 0
+            }
+        ]
+    },
+    {
+        "jd_skill": "vite",
+        "best_match": "jest",
+        "best_score": 40,
+        "all_matches": [
+            {
+                "candidate_skill": "jest",
+                "score": 40
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 28
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 28
+            },
+            {
+                "candidate_skill": "git",
+                "score": 27
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 23
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 22
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 17
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 17
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 17
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 17
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 15
+            },
+            {
+                "candidate_skill": "github",
+                "score": 15
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 14
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 14
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 13
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 12
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": 11
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 10
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 10
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": 9
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 8
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 7
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 7
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 6
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 4
+            },
+            {
+                "candidate_skill": "context api",
+                "score": -7
+            }
+        ]
+    },
+    {
+        "jd_skill": "webpack",
+        "best_match": "webpack",
+        "best_score": 100,
+        "all_matches": [
+            {
+                "candidate_skill": "webpack",
+                "score": 100
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": 43
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 43
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 37
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 34
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 32
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 31
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 31
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 30
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 28
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 27
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 25
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 24
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 23
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 23
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 22
+            },
+            {
+                "candidate_skill": "github",
+                "score": 19
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": 13
+            },
+            {
+                "candidate_skill": "git",
+                "score": 13
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 9
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 8
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 6
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 6
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 6
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 2
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": -1
+            }
+        ]
+    },
+    {
+        "jd_skill": "ci/cd",
+        "best_match": "git",
+        "best_score": 23,
+        "all_matches": [
+            {
+                "candidate_skill": "git",
+                "score": 23
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 19
+            },
+            {
+                "candidate_skill": "github",
+                "score": 19
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 18
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 16
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 15
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 13
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 12
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 11
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 9
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 9
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 9
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 7
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 6
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": 6
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 5
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 4
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 4
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 4
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 4
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 2
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 2
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 1
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 0
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": -3
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": -3
+            }
+        ]
+    },
+    {
+        "jd_skill": "d3.js",
+        "best_match": "css3",
+        "best_score": 55,
+        "all_matches": [
+            {
+                "candidate_skill": "css3",
+                "score": 55
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 46
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 46
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": 44
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 41
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 40
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 31
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 28
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 27
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 25
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 24
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 22
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 21
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 20
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 20
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 19
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 19
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 19
+            },
+            {
+                "candidate_skill": "git",
+                "score": 18
+            },
+            {
+                "candidate_skill": "github",
+                "score": 18
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 14
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 10
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": 9
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 9
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 8
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 1
+            }
+        ]
+    },
+    {
+        "jd_skill": "recharts",
+        "best_match": "yarn",
+        "best_score": 28,
+        "all_matches": [
+            {
+                "candidate_skill": "yarn",
+                "score": 28
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 23
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 23
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 22
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 19
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 18
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 17
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 16
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 16
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 15
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": 14
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 13
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 13
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 13
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 12
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 12
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 11
+            },
+            {
+                "candidate_skill": "git",
+                "score": 11
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 10
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 10
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 9
+            },
+            {
+                "candidate_skill": "github",
+                "score": 9
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 8
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": 8
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 8
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 7
+            }
+        ]
+    },
+    {
+        "jd_skill": "canvas",
+        "best_match": "yarn",
+        "best_score": 45,
+        "all_matches": [
+            {
+                "candidate_skill": "yarn",
+                "score": 45
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 38
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 35
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 31
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 29
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 28
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 28
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 26
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 25
+            },
+            {
+                "candidate_skill": "git",
+                "score": 25
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": 22
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 21
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 21
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 20
+            },
+            {
+                "candidate_skill": "webpack",
+                "score": 19
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 17
+            },
+            {
+                "candidate_skill": "github",
+                "score": 17
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 15
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 14
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 14
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 14
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": 13
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 13
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 9
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 4
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 4
+            }
+        ]
+    },
+    {
+        "jd_skill": "web workers",
+        "best_match": "webpack",
+        "best_score": 34,
+        "all_matches": [
+            {
+                "candidate_skill": "webpack",
+                "score": 34
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 31
+            },
+            {
+                "candidate_skill": "github",
+                "score": 29
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 27
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 25
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 23
+            },
+            {
+                "candidate_skill": "git",
+                "score": 22
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 21
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 20
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 19
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 19
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 19
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 18
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 17
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": 15
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": 15
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 15
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 15
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 14
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 13
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 12
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 10
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 10
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 10
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 9
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 3
+            }
+        ]
+    },
+    {
+        "jd_skill": "webassembly",
+        "best_match": "webpack",
+        "best_score": 45,
+        "all_matches": [
+            {
+                "candidate_skill": "webpack",
+                "score": 45
+            },
+            {
+                "candidate_skill": "html5",
+                "score": 36
+            },
+            {
+                "candidate_skill": "github",
+                "score": 28
+            },
+            {
+                "candidate_skill": "yarn",
+                "score": 28
+            },
+            {
+                "candidate_skill": "node.js",
+                "score": 23
+            },
+            {
+                "candidate_skill": "npm",
+                "score": 21
+            },
+            {
+                "candidate_skill": "css3",
+                "score": 20
+            },
+            {
+                "candidate_skill": "babel",
+                "score": 20
+            },
+            {
+                "candidate_skill": "javascript (es6+)",
+                "score": 19
+            },
+            {
+                "candidate_skill": "react testing library",
+                "score": 19
+            },
+            {
+                "candidate_skill": "redux toolkit",
+                "score": 18
+            },
+            {
+                "candidate_skill": "express.js",
+                "score": 18
+            },
+            {
+                "candidate_skill": "typescript",
+                "score": 16
+            },
+            {
+                "candidate_skill": "context api",
+                "score": 16
+            },
+            {
+                "candidate_skill": "git",
+                "score": 15
+            },
+            {
+                "candidate_skill": "react.js",
+                "score": 14
+            },
+            {
+                "candidate_skill": "material ui",
+                "score": 13
+            },
+            {
+                "candidate_skill": "tailwind css",
+                "score": 12
+            },
+            {
+                "candidate_skill": "next.js",
+                "score": 11
+            },
+            {
+                "candidate_skill": "mongodb",
+                "score": 11
+            },
+            {
+                "candidate_skill": "graphql",
+                "score": 10
+            },
+            {
+                "candidate_skill": "jest",
+                "score": 10
+            },
+            {
+                "candidate_skill": "framer motion",
+                "score": 9
+            },
+            {
+                "candidate_skill": "storybook",
+                "score": 6
+            },
+            {
+                "candidate_skill": "rtk query",
+                "score": 3
+            },
+            {
+                "candidate_skill": "postgresql",
+                "score": 0
+            }
+        ]
+    },
+    {
+        "section": "ROLE",
+        "jd_role": "frontend developer",
+        "candidate_role": "frontend developer",
+        "role_score": 100,
+        "comment": "Strong match"
+    },
+    {
+        "section": "EXPERIENCE",
+        "jd_experience": 4,
+        "candidate_experience": 0,
+        "experience_score": 60,
+        "comment": "Under qualified"
+    },
+    {
+        "section": "LOCATION",
+        "jd_location": "",
+        "candidate_location": "",
+        "location_score": 100,
+        "comment": "Good location match"
+    }
+]

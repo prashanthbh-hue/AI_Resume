@@ -88,10 +88,10 @@ def create_kpmg_template_pdf(resume_data, company_selected,filename="output/KPMG
     elements.append(Spacer(1, 12))
 
     name = resume_data.get("name", "")
-    skills = resume_data.get("skills", [])
-    skills_text = ", ".join(skills[:5]) if isinstance(skills, list) and skills else ""
+    skills = resume_data.get("skills_set", "")
+    # skills_text = ", ".join(skills[:5]) if isinstance(skills, list) and skills else ""
 
-    elements.append(Paragraph(f"{name} – {skills_text}", name_style))
+    elements.append(Paragraph(f"{name} – {skills}", name_style))
 
     # ---------------- Summary ---------------- #
     elements.append(Paragraph("Summary", heading_style))

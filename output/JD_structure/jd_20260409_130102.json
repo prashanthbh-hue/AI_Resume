@@ -1,0 +1,38 @@
+{
+    "company_name": "Not Found",
+    "position": "Software Engineer",
+    "department": "Engineering",
+    "years_of_experience": "3-5 years",
+    "work_mode": "onsite, remote",
+    "employment_type": "full-time",
+    "min_budget": null,
+    "max_budget": null,
+    "number_of_resources": null,
+    "number_of_openings": null,
+    "location": {
+        "city": "Not Found",
+        "state": "Not Found",
+        "country": "India"
+    },
+    "education": [
+        {
+            "degree_name": "Bachelor of Technology in Computer Science",
+            "passout_year": "2023",
+            "percentage_cgpa": "60%"
+        }
+    ],
+    "skills": [
+        "Python",
+        "Java",
+        "SQL",
+        "Docker",
+        "Jenkins",
+        "Git",
+        "Communication",
+        "Leadership",
+        "Teamwork",
+        "Machine Learning",
+        "Cloud Computing",
+        "Data Analysis"
+    ]
+}

@@ -1,0 +1,35 @@
+{
+    "company_name": "Not Mentioned",
+    "job_title": "Cloud AI Engineer",
+    "employment_type": "contract",
+    "years_of_experience": "5\u201310",
+    "number_of_resources": "1",
+    "number_of_openings": "1",
+    "location": "Hyderabad, India",
+    "min_budget_lpa": "10",
+    "max_budget_lpa": "12",
+    "work_arrangement": "onsite",
+    "education": "Not Mentioned",
+    "good_skills": [
+        "Cloud AI",
+        "GCP",
+        "Vertex AI",
+        "BigQuery",
+        "Dataflow",
+        "Orchestration",
+        "Automation"
+    ],
+    "additional_skills": [],
+    "department": "Not Mentioned",
+    "core_skills": [
+        "Dataflow",
+        "Orchestration",
+        "Cloud AI",
+        "GCP",
+        "BigQuery",
+        "Automation",
+        "Vertex AI"
+    ],
+    "status": "active",
+    "expiry_date": "Not Mentioned"
+}

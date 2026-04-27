@@ -1,0 +1,40 @@
+{
+    "company_name": "Not Mentioned",
+    "job_title": "Senior Account Executive",
+    "employment_type": "Full-time",
+    "years_of_experience": "5-10 years",
+    "number_of_resources": "Not Mentioned",
+    "number_of_openings": "Not Mentioned",
+    "location": "Not Mentioned",
+    "min_budget_lpa": "Not Mentioned",
+    "max_budget_lpa": "Not Mentioned",
+    "work_arrangement": "Onsite",
+    "education": "Bachelor\u2019s degree in Business, Marketing, or related field",
+    "good_skills": [
+        "Sales expertise",
+        "Communication skills",
+        "Identifying new business opportunities",
+        "Negotiation and closing skills",
+        "CRM tools (Salesforce, HubSpot, etc.)",
+        "Analytical and problem-solving skills"
+    ],
+    "additional_skills": [
+        "Industry trends and competitor activities",
+        "Enterprise or high-value accounts",
+        "MBA or relevant advanced degree"
+    ],
+    "department": "Not Mentioned",
+    "core_skills": [
+        "MBA or relevant advanced degree",
+        "Analytical and problem-solving skills",
+        "CRM tools (Salesforce, HubSpot, etc.)",
+        "Industry trends and competitor activities",
+        "Sales expertise",
+        "Negotiation and closing skills",
+        "Enterprise or high-value accounts",
+        "Identifying new business opportunities",
+        "Communication skills"
+    ],
+    "status": "active",
+    "expiry_date": "Not Mentioned"
+}

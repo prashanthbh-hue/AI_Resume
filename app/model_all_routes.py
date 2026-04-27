@@ -1,6 +1,7 @@
-from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator
+from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator, AliasChoices
 from typing import Optional, List, Union, Any
-from datetime import datetime
+from datetime import datetime, date
+from dateutil import parser
 from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
@@ -8,8 +9,10 @@ from database.models.db import get_db
 from database.model_all import (
     MCompany, MPartner, MIndustry, MCurrency, MTimezone, MSalutation,
     MDepartment, MDesignation, MCountry, MState, MCity, MRole, MUser,
-    Company, Partner, Office, Contact,MOfficeType,MCompanyType
+    Company, Partner, Office, Contact, MOfficeType, MCompanyType,
+    JobDescription, Candidate, JDResumeMatch, ResumeUpload, Resume_Storage, MSkill,CV
 )
+
 
 router = APIRouter()
 
@@ -48,31 +51,154 @@ class UserSchema(UserBase, MasterBase):
 
 class CandidateBase(BaseORM):
     candidate_name: Optional[str] = None
-    position: Optional[str] = None
+    candidate_deus_id: Optional[str] = None
+    email_id: Optional[str] = None
+    phone_number: Optional[str] = None
+    current_company: Optional[str] = None
+    notice_period_status: Optional[str] = None
+    notice_period_days: Optional[int] = None
+    last_working_days: Optional[datetime] = None
+    joining_date: Optional[datetime] = None
+    certification_type: Optional[str] = None
+    completion_date: Optional[datetime] = None
+    education_marks: Optional[str] = None
+    current_location: Optional[str] = None
+    willing_to_relocate: Optional[str] = None
+    work_type_preference: Optional[str] = None
+    engagement_type: Optional[str] = None
+    candidate_source: Optional[str] = None
+    domain: Optional[str] = None
+    skillset: Optional[str] = None
+    total_experience: Optional[int] = None
+    relevant_exp: Optional[Decimal] = None
+    current_ctc: Optional[Decimal] = None
+    expected_ctc: Optional[Decimal] = None
+    notes: Optional[str] = None
+    cv_file_path: Optional[str] = None
     experience: Optional[str] = None
     score: Optional[Decimal] = None
     user_id: Optional[int] = None
+    job_description_id: Optional[int] = None
+    id_cv: Optional[int] = None
 
 class CandidateSchema(CandidateBase):
     id: int
     extracted_on: datetime
 
-class JobDescriptionBase(BaseORM):
+class CandidateResponse(CandidateSchema):
+    job_position: Optional[str] = None
     company_name: Optional[str] = None
-    position: Optional[str] = None
-    years_of_experience: Optional[str] = None
+
+class CVBase(BaseORM):
+    idjob_description: int = Field(..., validation_alias=AliasChoices("idjob_description", "id_job_description", "job_description_id", "idJobDescription"))
+    candidate_name: Optional[str] = Field(None, validation_alias=AliasChoices("candidate_name", "candidateName", "full_name", "fullName", "name"))
+    total_experience: Optional[int] = Field(None, validation_alias=AliasChoices("total_experience", "totalExperience", "total_exp", "totalExp"))
+    years_of_experience: Optional[int] = Field(None, validation_alias=AliasChoices("years_of_experience", "yearsOfExperience", "experience"))
+    current_location: Optional[str] = Field(None, validation_alias=AliasChoices("current_location", "currentLocation", "location"))
+    email_id: Optional[str] = Field(None, validation_alias=AliasChoices("email_id", "emailId", "email"))
+    phone_number: Optional[str] = Field(None, validation_alias=AliasChoices("phone_number", "phoneNumber", "phone"))
+    skillset: Optional[Union[List[str], str]] = None
+    work_type_preference: Optional[str] = Field(None, validation_alias=AliasChoices("work_type_preference", "workTypePreference", "work_preference", "workPreference"))
+    engagement_type: Optional[str] = Field(None, validation_alias=AliasChoices("engagement_type", "engagementType"))
+    
+    # Newly Requested Fields
+    candidate_deus_id: Optional[str] = Field(None, validation_alias=AliasChoices("candidate_deus_id", "candidateDeusId"))
+    current_company: Optional[str] = Field(None, validation_alias=AliasChoices("current_company", "currentCompany"))
+    notice_period_status: Optional[str] = Field(None, validation_alias=AliasChoices("notice_period_status", "noticePeriodStatus"))
+    notice_period_days: Optional[int] = Field(None, validation_alias=AliasChoices("notice_period_days", "noticePeriodDays"))
+    last_working_days: Optional[datetime] = Field(None, validation_alias=AliasChoices("last_working_days", "lastWorkingDays"))
+    joining_date: Optional[datetime] = Field(None, validation_alias=AliasChoices("joining_date", "joiningDate"))
+    certification_type: Optional[str] = Field(None, validation_alias=AliasChoices("certification_type", "certificationType"))
+    completion_date: Optional[datetime] = Field(None, validation_alias=AliasChoices("completion_date", "completionDate"))
+    education_marks: Optional[str] = Field(None, validation_alias=AliasChoices("education_marks", "educationMarks", "marks"))
+    willing_to_relocate: Optional[str] = None
+    candidate_source: Optional[str] = None
+    domain: Optional[str] = None
+    relevant_exp: Optional[Decimal] = None
+    current_ctc: Optional[Decimal] = None
+    expected_ctc: Optional[Decimal] = None
+    notes: Optional[str] = None
+    cv_file_path: Optional[str] = None
+    score: Optional[int] = None
+    created_by: Optional[int] = Field(None, validation_alias=AliasChoices("created_by", "createdBy", "user_id", "userId"))
+    updated_by: Optional[int] = Field(None, validation_alias=AliasChoices("updated_by", "updatedBy"))
+
+    @field_validator("last_working_days", "joining_date", "completion_date", mode="before")
+    @classmethod
+    def validate_date(cls, v):
+        if v == "Not Found" or v == "" or v is None or v == "Present":
+            return None
+        if isinstance(v, (datetime, date)):
+            return v
+        try:
+            return parser.parse(str(v))
+        except:
+            return None
+
+    @field_validator("total_experience", "notice_period_days", "score", mode="before")
+    @classmethod
+    def validate_int(cls, v):
+        if v == "Not Found" or v == "" or v is None:
+            return 0
+        try:
+            return int(float(v))
+        except:
+            return 0
+
+    @field_validator("relevant_exp", "current_ctc", "expected_ctc", mode="before")
+    @classmethod
+    def validate_decimal(cls, v):
+        if v == "Not Found" or v == "" or v is None:
+            return Decimal("0.0")
+        try:
+            return Decimal(str(v))
+        except:
+            return Decimal("0.0")
+
+    @field_validator("skillset", mode="before")
+    @classmethod
+    def validate_skillset(cls, v):
+        if isinstance(v, list):
+            return ", ".join(v)
+        return v
+
+    status_flag: Optional[int] = 1
+
+class CVSchema(CVBase):
+    id_cv: int
+    created_on: datetime
+    updated_on: datetime
+
+class SkillSchema(MasterBase):
+    id: int = Field(validation_alias="id_skill")
+    skill_name: str
+    display_name: Optional[str] = None
+    created_on: datetime
+    updated_on: datetime
+
+class JobDescriptionBase(BaseORM):
+    idm_company: Optional[int] = None
+    company_name: Optional[str] = None
+    id_department: Optional[int] = None
+    id_currency: Optional[int] = None
+    years_of_experience: Optional[str] = Field(None, validation_alias=AliasChoices("years_of_experience", "total_experience", "totalExperience", "yearsOfExperience"))
     work_mode: Optional[str] = None
     employment_type: Optional[str] = None
     min_budget_lpa: Optional[Decimal] = None
     max_budget_lpa: Optional[Decimal] = None
     jd: Optional[str] = None
     status: Optional[str] = "OPEN"
+    active_till_date: Optional[datetime] = None
+    education: Optional[str] = None
+    user_id: Optional[int] = None
+    jd_file_path: Optional[str] = None
 
 class JobDescriptionSchema(JobDescriptionBase):
-    id: int
-    created_time: datetime
-    updated_time: datetime
-
+    idjob_description: int
+    department_name: Optional[str] = None
+    currency_code: Optional[str] = None
+    created_on: datetime
+    updated_on: datetime
 class IndustrySchema(MasterBase):
     id: int = Field(validation_alias="id_industry")
     industry_name: str
@@ -294,7 +420,11 @@ class PartnerBase(BaseORM):
         if v == "" or v is None:
             return None
         return v
-
+class CVSchema(CVBase):
+    id_cv: Optional[int] = Field(None, validation_alias="id")
+ 
+    created_on: Optional[datetime]
+    updated_on: Optional[datetime]
 class PartnerSchema(PartnerBase):
     id: int = Field(validation_alias="idpartner")
     created_on: datetime
@@ -394,6 +524,28 @@ def get_users(db: Session = Depends(get_db)):
 @router.get("/users/{id}", response_model=UserSchema)
 def get_user(id: int, db: Session = Depends(get_db)):
     return get_one(MUser, 'id_user', id, db)
+
+# Skills
+@router.get("/skills")
+def get_skills(db: Session = Depends(get_db)):
+    data = get_all_master(MSkill, db)
+    return {"skills": [SkillSchema.model_validate(i) for i in data]}
+
+@router.post("/skills", response_model=SkillSchema)
+def create_skill(name: str = Query(...), display_name: Optional[str] = Query(None), db: Session = Depends(get_db)):
+    # Check if already exists
+    existing = db.query(MSkill).filter(MSkill.skill_name == name).first()
+    if existing:
+        return existing
+    new_obj = MSkill(
+        skill_name=name, 
+        display_name=display_name or name.title(),
+        status_flag=1
+    )
+    db.add(new_obj)
+    db.commit()
+    db.refresh(new_obj)
+    return new_obj
 
 # Master Companies (Explicit Routes)
 @router.get("/master-companies")
@@ -1303,13 +1455,33 @@ def create_designation(name: str = Query(...), db: Session = Depends(get_db)):
     return new_obj
 
 # Candidates
-@router.get("/candidates", response_model=List[CandidateSchema])
+@router.get("/candidates", response_model=List[CandidateResponse])
 def get_candidates(db: Session = Depends(get_db)):
-    return db.query(Candidate).all()
+    candidates = db.query(Candidate).all()
+    results = []
+    for c in candidates:
+        obj = CandidateResponse.model_validate(c)
+        if c.job_description:
+            obj.job_position = c.job_description.years_of_experience # Or whatever field represents position
+            obj.company_name = c.job_description.company_name
+        results.append(obj)
+    return results
 
 @router.get("/candidates/{id}", response_model=CandidateSchema)
 def get_candidate(id: int, db: Session = Depends(get_db)):
     return get_one(Candidate, 'id', id, db)
+
+# CV Routes
+@router.get("/cvs", response_model=List[CVSchema])
+def get_cvs(db: Session = Depends(get_db)):
+    from database.model_all import CV
+    return db.query(CV).all()
+
+@router.get("/cvs/{id}", response_model=CVSchema)
+def get_cv(id: int, db: Session = Depends(get_db)):
+    from database.model_all import CV
+    return get_one(CV, 'id_cv', id, db)
+
 
 # Job Descriptions
 @router.get("/job-descriptions", response_model=List[JobDescriptionSchema])
@@ -1318,24 +1490,121 @@ def get_jds(db: Session = Depends(get_db)):
 
 @router.post("/job-descriptions", response_model=JobDescriptionSchema)
 def create_jd(data: JobDescriptionBase, db: Session = Depends(get_db)):
-    return create_one(JobDescription, data, db)
+    from database.model_all import MCompany
+    new_data = data.model_dump()
+    if new_data.get("idm_company") and not new_data.get("company_name"):
+        company = db.query(MCompany).filter(MCompany.id_mcompany == new_data["idm_company"]).first()
+        if company:
+            new_data["company_name"] = company.company_name
+    
+    new_obj = JobDescription(**new_data)
+    db.add(new_obj)
+    db.commit()
+    db.refresh(new_obj)
+    return new_obj
 
 @router.get("/job-descriptions/{id}", response_model=JobDescriptionSchema)
 def get_jd(id: int, db: Session = Depends(get_db)):
-    return get_one(JobDescription, 'id', id, db)
+    return get_one(JobDescription, 'idjob_description', id, db)
+
+@router.put("/job-descriptions/{id}", response_model=JobDescriptionSchema)
+def update_jd(id: int, data: JobDescriptionBase, db: Session = Depends(get_db)):
+    from database.model_all import MCompany
+    obj = get_one(JobDescription, 'id', id, db)
+    update_data = data.model_dump(exclude_unset=True)
+    
+    if update_data.get("idm_company") and not update_data.get("company_name"):
+        company = db.query(MCompany).filter(MCompany.id_mcompany == update_data["idm_company"]).first()
+        if company:
+            update_data["company_name"] = company.company_name
+
+    for key, value in update_data.items():
+        setattr(obj, key, value)
+    db.commit()
+    db.refresh(obj)
+    return obj
+
+
 
 # Resume Management
 @router.get("/resume-matches", response_model=List[JDResumeMatchSchema])
 def get_resume_matches(db: Session = Depends(get_db)):
+    from database.model_all import JDResumeMatch
     return db.query(JDResumeMatch).all()
 
 @router.get("/resume-uploads", response_model=List[ResumeUploadSchema])
 def get_resume_uploads(db: Session = Depends(get_db)):
+    from database.model_all import ResumeUpload
     return db.query(ResumeUpload).all()
+
+# CV Routes
+@router.post("/cvs", response_model=CVSchema)
+def create_cv(data: CVBase, db: Session = Depends(get_db)):
+    from database.model_all import CV, Candidate
+    # Extract data excluding technical alias fields that don't exist in SQL model
+    # Extract data
+    cv_obj_data = data.model_dump(exclude={"years_of_experience", "created_by", "updated_by"})
+    
+    # Ensure total_experience is populated from alias if needed
+    if data.years_of_experience is not None and (data.total_experience is None or data.total_experience == 0):
+        cv_obj_data["total_experience"] = data.years_of_experience
+        
+    # ===============================
+    # 🚨 REGISTER SKILLS IN M_SKILL
+    # ===============================
+    if data.skillset:
+        # Split skills (could be list or comma-separated string)
+        skills_to_process = []
+        if isinstance(data.skillset, list):
+            skills_to_process = data.skillset
+        else:
+            skills_to_process = [s.strip() for s in data.skillset.split(",") if s.strip()]
+
+        for skill_name in skills_to_process:
+            # Check if skill exists (case-insensitive check might be better, but exact for now)
+            existing_skill = db.query(MSkill).filter(MSkill.skill_name == skill_name).first()
+            if not existing_skill:
+                new_skill_master = MSkill(
+                    skill_name=skill_name,
+                    display_name=skill_name.title(), # Default display name to title case
+                    status_flag=1,
+                    created_by=data.created_by or 1
+                )
+                db.add(new_skill_master)
+        
+        db.commit() # Save all new skills
+
+    new_cv = CV(**cv_obj_data)
+    db.add(new_cv)
+    db.commit()
+    db.refresh(new_cv)
+    
+    # Save to Candidate Table as well (mapping based on CV data)
+    candidate_data = {
+        "candidate_name": data.candidate_name,
+        "experience": str(data.total_experience or (data.years_of_experience if hasattr(data, 'years_of_experience') else 0)),
+        "score": data.score,
+        "user_id": data.created_by or 1,
+        "job_description_id": data.idjob_description
+    }
+    new_candidate = Candidate(**candidate_data)
+    db.add(new_candidate)
+    db.commit()
+    
+    return new_cv
 
 @router.get("/resume-storage", response_model=List[ResumeStorageSchema])
 def get_resume_storage(db: Session = Depends(get_db)):
     return db.query(Resume_Storage).all()
+
+@router.get("/cvs/job/{jd_id}", response_model=List[CVSchema])
+def get_cvs_by_job(jd_id: int, db: Session = Depends(get_db)):
+    # Check both potential primary key names
+    return db.query(CV).filter(CV.idjob_description == jd_id).all()
+
+@router.get("/candidates/job/{jd_id}", response_model=List[CandidateSchema])
+def get_candidates_by_job(jd_id: int, db: Session = Depends(get_db)):
+    return db.query(Candidate).filter(Candidate.job_description_id == jd_id).all()
 
 # Consolidated Master Data
 @router.get("/all")
@@ -1359,6 +1628,7 @@ def get_all_master_data(db: Session = Depends(get_db)):
         "states": get_records(MState, StateSchema),
         "cities": get_records(MCity, CitySchema),
         "officeTypes": get_records(MOfficeType, OfficeTypeSchema),
-        "companyTypes": get_records(MCompanyType, CompanyTypeSchema)
+        "companyTypes": get_records(MCompanyType, CompanyTypeSchema),
+        "skills": get_records(MSkill, SkillSchema)
     }
 

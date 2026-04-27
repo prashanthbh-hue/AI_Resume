@@ -1,0 +1,42 @@
+{
+    "company_name": "Not Mentioned",
+    "job_title": "Senior Java Developer (JavaFX / Microservices \u2013 Healthcare Domain)",
+    "employment_type": "full-time",
+    "years_of_experience": "10+",
+    "number_of_resources": "Not Mentioned",
+    "number_of_openings": "Not Mentioned",
+    "location": "Bangalore, India",
+    "min_budget_lpa": "10",
+    "max_budget_lpa": "12",
+    "work_arrangement": "hybrid",
+    "education": "Bachelor\u2019s or Master\u2019s degree in Computer Science, Engineering, or related field",
+    "good_skills": [
+        "Java development (including modern Java versions)",
+        "JavaFX for UI development",
+        "REST API development and microservices architecture",
+        "Hibernate/JPA and database query optimization",
+        "Dependency injection principles",
+        "Software design patterns and architecture"
+    ],
+    "additional_skills": [
+        "Experience working on healthcare applications",
+        "Understanding of healthcare data standards (HL7, FHIR, DICOM)",
+        "Familiarity with regulatory and compliance requirements in healthcare software",
+        "CI/CD pipelines, Git, and Agile/Scrum methodologies"
+    ],
+    "department": "Not Mentioned",
+    "core_skills": [
+        "JavaFX for UI development",
+        "Hibernate/JPA and database query optimization",
+        "Dependency injection principles",
+        "Understanding of healthcare data standards (HL7, FHIR, DICOM)",
+        "CI/CD pipelines, Git, and Agile/Scrum methodologies",
+        "Experience working on healthcare applications",
+        "REST API development and microservices architecture",
+        "Java development (including modern Java versions)",
+        "Familiarity with regulatory and compliance requirements in healthcare software",
+        "Software design patterns and architecture"
+    ],
+    "status": "active",
+    "expiry_date": "Not Mentioned"
+}

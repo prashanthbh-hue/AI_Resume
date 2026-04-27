@@ -1,0 +1,36 @@
+{
+    "company_name": "Not Mentioned",
+    "job_title": "Not Mentioned",
+    "employment_type": "Full-time",
+    "years_of_experience": "10+ years",
+    "number_of_resources": "Not Mentioned",
+    "number_of_openings": "Not Mentioned",
+    "location": "Not Mentioned",
+    "min_budget_lpa": "Not Mentioned",
+    "max_budget_lpa": "Not Mentioned",
+    "work_arrangement": "Remote",
+    "education": "Bachelor's Degree in Computer Science",
+    "good_skills": [
+        "Java",
+        "Python",
+        "SQL",
+        "Databricks"
+    ],
+    "additional_skills": [
+        "Cloud AI Systems",
+        "Microservices Architecture",
+        "Domain Driven Design"
+    ],
+    "department": "Software Engineering",
+    "core_skills": [
+        "Python",
+        "SQL",
+        "Java",
+        "Domain Driven Design",
+        "Cloud AI Systems",
+        "Microservices Architecture",
+        "Databricks"
+    ],
+    "status": "active",
+    "expiry_date": "Not Mentioned"
+}

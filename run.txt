@@ -1,2 +1,4 @@
 uvicorn app.main:app --reload
 cd .\Harsh\harsh_env\Scripts\ 
+npm run dev:client
+C:\Users\deust\Downloads\Resume_Backend-main_1 (2)\Resume_Backend-main_1\Resume_Backend-main

@@ -1,0 +1,49 @@
+{
+    "name": "Dileep A L",
+    "position": "",
+    "years_of_experience": "8+ years",
+    "email": "Dileepreddy11020@gmail.com",
+    "phone_number": "+91 90661 36235",
+    "skillset": [
+        "Financial Reporting & General Ledger Management",
+        "Month-End & Year-End Closing",
+        "GST & TDS Compliance and Tax Filings",
+        "Accounts Payable & Accounts Receivable",
+        "Bank & Intercompany Reconciliations",
+        "Payroll Processing & Statutory Deductions",
+        "Internal Controls & Audit Support",
+        "Fraud Risk Assessment & Investigation",
+        "Vendor & Stakeholder Management",
+        "Advanced MS Excel (Pivot Tables, Lookup Functions)", 
+        "SAP ERP | SAP S/4HANA | Zoho Books"
+    ],
+    "education": [
+        "Master of Commerce" 
+    ],
+    "work_preference": "",
+    "durations": [
+        {
+            "start": "Oct 2016",
+            "end": "Sep 2021"
+        },
+        {
+            "start": "Sep 2021",
+            "end": "Jun 2022"
+        },
+        {
+            "start": "Jun 2022",
+            "end": "Oct 2023"
+        },
+        {
+            "start": "Dec 2023",
+            "end": "Present"
+        }
+    ],
+    "gaps": [
+        {
+            "from": "Oct 2023",
+            "to": "Dec 2023",
+            "months": 2
+        }
+    ]
+}

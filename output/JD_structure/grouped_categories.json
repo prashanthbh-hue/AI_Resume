@@ -1,32 +1,42 @@
 {
     "by_cloud_provider": {
         "aws": [],
-        "azure": [],
-        "gcp": []
+        "azure": [
+            "databricks",
+            "airflow"
+        ],
+        "gcp": [],
+        "multi_cloud": []
     },
     "by_programming_language": {
-        "python": [
-            "r",
-            "matlab"
-        ],
         "java": [],
+        "python": [
+            "pyspark",
+            "sql"
+        ],
         "javascript": [],
         "typescript": []
     },
     "by_framework": {
-        "backend_frameworks": [],
+        "backend_frameworks": [
+            "dbt"
+        ],
         "frontend_frameworks": [],
         "ml_frameworks": []
     },
     "by_use_case": {
         "web_development": [],
         "machine_learning": [
-            "data_storage"
+            "databricks",
+            "airflow"
         ],
-        "data_storage": [
-            "databases"
+        "data_storage": [],
+        "devops": [
+            "dbt",
+            "git",
+            "github",
+            "azure_devops"
         ],
-        "devops": [],
         "cloud_compute": []
     },
     "by_deployment_model": {
@@ -38,27 +48,26 @@
     "relationships": {
         "alternatives": {
             "cloud_ml_platforms": [
-                "aws",
-                "azure",
-                "gcp"
+                "databricks"
             ],
             "python_frameworks": [
-                "django",
-                "flask"
+                "dbt",
+                "pyspark"
             ],
             "databases": [
-                "sql",
-                "nosql"
+                "unity_catalog"
             ],
-            "container_orchestration": [
-                "kubernetes"
-            ]
+            "container_orchestration": []
         },
         "complementary": {
             "modern_web_stack": [],
             "java_enterprise": [],
-            "ml_pipeline": [],
-            "cloud_native": []
+            "ml_pipeline": [
+                "airflow"
+            ],
+            "cloud_native": [
+                "databricks"
+            ]
         }
     }
 }

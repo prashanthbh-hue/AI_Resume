@@ -1,0 +1,35 @@
+{
+    "company_name": "Not Mentioned",
+    "job_title": "Senior Java Developer",
+    "employment_type": "full-time",
+    "years_of_experience": "10+",
+    "number_of_resources": "Not Mentioned",
+    "number_of_openings": "Not Mentioned",
+    "location": "Bangalore, India",
+    "min_budget_lpa": "10",
+    "max_budget_lpa": "12",
+    "work_arrangement": "hybrid",
+    "education": "Bachelor\u2019s or Master\u2019s degree in Computer Science, Engineering, or related field",
+    "good_skills": [
+        "Java",
+        "JavaFX",
+        "Microservices architecture",
+        "Hibernate/JPA",
+        "Database query optimization",
+        "Dependency injection principles",
+        "Software design patterns"
+    ],
+    "additional_skills": [],
+    "department": "Not Mentioned",
+    "core_skills": [
+        "JavaFX",
+        "Java",
+        "Dependency injection principles",
+        "Software design patterns",
+        "Hibernate/JPA",
+        "Database query optimization",
+        "Microservices architecture"
+    ],
+    "status": "active",
+    "expiry_date": "Not Mentioned"
+}

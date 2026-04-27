@@ -20,4 +20,4 @@ python-jose
 passlib
 bcrypt
 python-multipart
- cryptography
+cryptography
